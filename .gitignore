@@ -1,0 +1,9 @@
+build/*
+!build/.gitkeep
+*.o
+*.map
+*.core
+*.log
+results/
+__pycache__/
+.vscode/
