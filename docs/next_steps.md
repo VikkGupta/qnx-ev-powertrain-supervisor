@@ -1,10 +1,12 @@
-# Next steps after first three-process run
+# Next development steps after v0.4
 
-1. Confirm all three executables build on the user's QNX SDP.
-2. Run the two servers and 100-cycle plant client on the QNX VMware target.
-3. Save stdout from all three processes as the baseline integration log.
-4. Add plant telemetry CSV file output or a clean host-side capture process.
-5. Implement a separate independent thermal observer in the supervisor using only reported measurements and its own reduced-order model.
-6. Add configurable negative battery-temperature sensor bias in the plant.
-7. Compare local-only and integrity-monitor-enabled runs with matched drive cycles/seeds.
-8. Add nominal false-positive tests, bias sweep, detection latency, and actual plant temperature/current consequence metrics.
+1. Run and preserve the v0.4 nominal 10,000-cycle QNX trace.
+2. Establish nominal residual distributions and adjust thresholds only with evidence.
+3. v0.5: add controlled temperature, voltage, current and SOC sensor-channel perturbations in the plant without exposing ground truth to the supervisor.
+4. v0.5: implement and validate residual signature tests for fault hypotheses.
+5. v0.6: add deterministic fault isolation and a conservative integrity-based operating-envelope proposal; validate each action against independent plant ground truth.
+6. v0.7: run matched baseline/integrity-enabled experiments, bias sweeps, repetitions, false-positive rate, detection latency and consequence metrics.
+7. v0.8: add QNX scheduling/latency, process-failure and CPU-load evidence.
+8. v0.9-v1.0: regression, reproducible experiment scripts, repository cleanup and hackathon demonstration.
+
+AI-assisted classification remains optional. It must not be introduced until deterministic residuals, fault signatures and A/B evaluation are reproducible.

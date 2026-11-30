@@ -1,9 +1,12 @@
 build/*
 !build/.gitkeep
 *.o
+*.obj
+*.exe
 *.map
 *.core
 *.log
-results/
+results/raw/*
+!results/raw/.gitkeep
 __pycache__/
 .vscode/

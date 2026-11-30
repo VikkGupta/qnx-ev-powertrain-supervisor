@@ -1,12 +1,16 @@
 /*
  * EVPS Process 1: simplified EV plant and orchestration client.
  *
- * Owns the hidden simulated physical state, publishes sensor-visible snapshots,
- * requests local limits, asks the supervisor for a permitted torque command,
- * and applies that command to the next logical plant step.
+ * Retained v0.3 physical-model changes:
+ * - Uses the shared motor/inverter efficiency constant from evps_model.h.
+ * - Solves battery terminal power consistently with Vt = OCV - I*R0 and
+ *   Pterminal = Vt*I (rather than approximating I = P/OCV).
+ * - Uses a full-pack-equivalent lumped thermal capacity.
+ * - Publishes terminal electrical power and motor mechanical power as
+ *   diagnostic measurement channels.
  *
- * The simulation uses a 10 ms logical step but runs as fast as the synchronous
- * IPC loop allows. Wall-clock 100 Hz scheduling is a later milestone.
+ * The 10 ms step is logical simulation time. The loop is not paced to wall
+ * clock and is not a hard-real-time 100 Hz controller.
  */
 #include <errno.h>
 #include <stdint.h>
@@ -19,13 +23,20 @@
 #include <sys/neutrino.h>
 
 #include "evps_messages.h"
+#include "evps_model.h"
 
 typedef struct {
     float vehicle_speed_mps;
     float battery_soc_0_1;
     float battery_temperature_true_c; /* Evaluator-only ground truth. Never transmitted. */
+    float battery_open_circuit_voltage_v;
     float battery_voltage_v;
     float battery_current_a;
+    float battery_terminal_power_w;
+    float battery_internal_loss_power_w; /* Evaluator-only model quantity. */
+    float motor_speed_rad_s;
+    float motor_mechanical_power_w;
+    float motor_inverter_loss_power_w; /* Evaluator-only model quantity. */
     float motor_temperature_c;
     float applied_torque_nm;
 } plant_state_t;
@@ -56,9 +67,6 @@ static void update_sensor_snapshot(const plant_state_t *state,
                                    uint32_t sequence,
                                    evps_measurement_t *m)
 {
-    const float wheel_radius_m = 0.31f;
-    const float gear_ratio = 9.0f;
-    float motor_speed_rad_s;
     float sensor_noise_c;
 
     memset(m, 0, sizeof(*m));
@@ -67,13 +75,12 @@ static void update_sensor_snapshot(const plant_state_t *state,
     m->accelerator_0_1 = accelerator_for_cycle(sequence - 1u);
     m->brake_0_1 = 0.0f;
     m->battery_soc_0_1 = state->battery_soc_0_1;
-
-    motor_speed_rad_s = (state->vehicle_speed_mps / wheel_radius_m) * gear_ratio;
-    m->motor_speed_rad_s = motor_speed_rad_s;
+    m->motor_speed_rad_s = state->motor_speed_rad_s;
     m->motor_temperature_c = state->motor_temperature_c;
-
     m->battery_current_a = state->battery_current_a;
     m->battery_voltage_v = state->battery_voltage_v;
+    m->battery_terminal_power_w = state->battery_terminal_power_w;
+    m->motor_mechanical_power_w = state->motor_mechanical_power_w;
 
     /* Deterministic small sensor noise, repeated every five samples. */
     sensor_noise_c = ((float)((int)(sequence % 5u) - 2)) * 0.05f;
@@ -84,74 +91,100 @@ static void update_sensor_snapshot(const plant_state_t *state,
                                    EVPS_MAX_MOTOR_TORQUE_NM;
 }
 
-static void apply_plant_step(plant_state_t *state,
-                             const evps_measurement_t *m,
-                             float applied_torque_nm)
+static int apply_plant_step(plant_state_t *state,
+                            const evps_measurement_t *m,
+                            float applied_torque_nm)
 {
-    const float mass_kg = 1800.0f;
-    const float gravity_mps2 = 9.81f;
-    const float rolling_resistance = 0.012f;
-    const float drag_area_m2 = 0.65f;
-    const float air_density_kg_m3 = 1.225f;
-    const float wheel_radius_m = 0.31f;
-    const float gear_ratio = 9.0f;
-    const float drivetrain_efficiency = 0.95f;
-    const float battery_capacity_ah = 180.0f;
-    const float thermal_capacity_j_per_k = 35000.0f;
-    const float cooling_w_per_k = 8.0f;
-    float motor_speed_rad_s;
     float tractive_force_n;
     float road_load_n;
     float acceleration_mps2;
-    float mechanical_power_w;
-    float battery_power_w;
+    float motor_speed_rad_s;
+    float motor_mechanical_power_w;
+    float battery_terminal_power_request_w;
     float open_circuit_voltage_v;
     float resistance_ohm;
     float battery_current_a;
-    float heat_generation_w;
-    float cooling_w;
-    float temperature_rate_c_per_s;
+    float battery_terminal_voltage_v;
+    float battery_terminal_power_w;
+    float battery_internal_loss_w;
+    float motor_inverter_loss_w;
+    float next_battery_temperature_c;
 
-    motor_speed_rad_s = (state->vehicle_speed_mps / wheel_radius_m) * gear_ratio;
-    tractive_force_n = (applied_torque_nm * gear_ratio *
-                        drivetrain_efficiency) / wheel_radius_m;
-    road_load_n = (mass_kg * gravity_mps2 * rolling_resistance) +
-                  (0.5f * air_density_kg_m3 * drag_area_m2 *
+    tractive_force_n = (applied_torque_nm * EVPS_FINAL_DRIVE_RATIO *
+                        EVPS_DRIVETRAIN_EFFICIENCY) / EVPS_WHEEL_RADIUS_M;
+    road_load_n = (EVPS_VEHICLE_MASS_KG * EVPS_GRAVITY_M_PER_S2 *
+                   EVPS_ROLLING_RESISTANCE_COEFF) +
+                  (0.5f * EVPS_AIR_DENSITY_KG_PER_M3 * EVPS_DRAG_AREA_M2 *
                    state->vehicle_speed_mps * state->vehicle_speed_mps);
-    acceleration_mps2 = (tractive_force_n - road_load_n) / mass_kg;
+    acceleration_mps2 = (tractive_force_n - road_load_n) / EVPS_VEHICLE_MASS_KG;
 
     state->vehicle_speed_mps += acceleration_mps2 * m->dt_s;
     state->vehicle_speed_mps = clamp_nonnegative(state->vehicle_speed_mps);
 
-    mechanical_power_w = applied_torque_nm * motor_speed_rad_s;
-    battery_power_w = mechanical_power_w / 0.88f;
-    open_circuit_voltage_v = 330.0f + (50.0f * state->battery_soc_0_1);
-    resistance_ohm = 0.055f * (1.0f + 0.008f *
-                              (state->battery_temperature_true_c - 25.0f));
-    if (resistance_ohm < 0.02f) resistance_ohm = 0.02f;
+    /* Use the updated vehicle speed as the end-of-step motor operating point. */
+    motor_speed_rad_s = (state->vehicle_speed_mps / EVPS_WHEEL_RADIUS_M) *
+                        EVPS_FINAL_DRIVE_RATIO;
+    motor_mechanical_power_w =
+        evps_motor_mechanical_power_w(applied_torque_nm, motor_speed_rad_s);
+    battery_terminal_power_request_w =
+        evps_battery_terminal_power_from_motor_power(motor_mechanical_power_w);
 
-    battery_current_a = battery_power_w / open_circuit_voltage_v;
-    state->battery_voltage_v = open_circuit_voltage_v -
-                               (battery_current_a * resistance_ohm);
-    state->battery_current_a = battery_current_a;
+    open_circuit_voltage_v = evps_battery_ocv_from_soc(state->battery_soc_0_1);
+    resistance_ohm =
+        evps_battery_resistance_from_temperature(state->battery_temperature_true_c);
 
-    state->battery_soc_0_1 -= (battery_current_a * m->dt_s) /
-                              (battery_capacity_ah * 3600.0f);
+    if (evps_battery_solve_terminal_power(battery_terminal_power_request_w,
+                                          open_circuit_voltage_v,
+                                          resistance_ohm,
+                                          &battery_current_a,
+                                          &battery_terminal_voltage_v) != 0) {
+        fprintf(stderr,
+                "[plant] Battery Thevenin solve failed: P=%.2f W OCV=%.2f V R0=%.5f ohm\n",
+                (double)battery_terminal_power_request_w,
+                (double)open_circuit_voltage_v,
+                (double)resistance_ohm);
+        return -1;
+    }
+
+    battery_terminal_power_w = battery_terminal_voltage_v * battery_current_a;
+    battery_internal_loss_w = battery_current_a * battery_current_a * resistance_ohm;
+    motor_inverter_loss_w = battery_terminal_power_w - motor_mechanical_power_w;
+
+    /* Coulomb counting: positive current means battery discharge. */
+    state->battery_soc_0_1 -=
+        (battery_current_a * m->dt_s) /
+        (EVPS_BATTERY_CAPACITY_AH * 3600.0f);
     if (state->battery_soc_0_1 < 0.0f) state->battery_soc_0_1 = 0.0f;
 
-    heat_generation_w = battery_current_a * battery_current_a * resistance_ohm;
-    cooling_w = cooling_w_per_k *
-                (state->battery_temperature_true_c - 25.0f);
-    temperature_rate_c_per_s = (heat_generation_w - cooling_w) /
-                               thermal_capacity_j_per_k;
-    state->battery_temperature_true_c += temperature_rate_c_per_s * m->dt_s;
+    if (evps_battery_thermal_step(state->battery_temperature_true_c,
+                                  battery_current_a,
+                                  resistance_ohm,
+                                  m->dt_s,
+                                  &next_battery_temperature_c) != 0) {
+        fprintf(stderr, "[plant] Battery thermal update failed at dt=%.4f s.\n",
+                (double)m->dt_s);
+        return -1;
+    }
 
-    /* Simple lumped motor-temperature model for the first integration slice. */
+    state->battery_temperature_true_c = next_battery_temperature_c;
+    state->battery_open_circuit_voltage_v = open_circuit_voltage_v;
+    state->battery_voltage_v = battery_terminal_voltage_v;
+    state->battery_current_a = battery_current_a;
+    state->battery_terminal_power_w = battery_terminal_power_w;
+    state->battery_internal_loss_power_w = battery_internal_loss_w;
+    state->motor_speed_rad_s = motor_speed_rad_s;
+    state->motor_mechanical_power_w = motor_mechanical_power_w;
+    state->motor_inverter_loss_power_w = motor_inverter_loss_w;
+
+    /* Simple lumped motor-temperature model retained from v0.2. */
     state->motor_temperature_c +=
-        ((0.0008f * (applied_torque_nm * applied_torque_nm)) -
-         (0.08f * (state->motor_temperature_c - 25.0f))) * m->dt_s;
+        ((EVPS_MOTOR_HEAT_COEFF_W_PER_NM2 *
+          (applied_torque_nm * applied_torque_nm)) -
+         (EVPS_MOTOR_COOLING_COEFF_PER_S *
+          (state->motor_temperature_c - EVPS_BATTERY_AMBIENT_TEMP_C))) * m->dt_s;
 
     state->applied_torque_nm = applied_torque_nm;
+    return 0;
 }
 
 static int send_limits_request(int coid,
@@ -279,6 +312,7 @@ static int send_torque_accept_request(int coid,
         reply->header.message_size != sizeof(*reply) ||
         reply->header.source_id != EVPS_SOURCE_LIMITS ||
         !evps_float_is_finite(reply->locally_accepted_torque_nm) ||
+        !evps_float_is_finite(reply->local_max_torque_nm) ||
         reply->locally_accepted_torque_nm < 0.0f ||
         reply->locally_accepted_torque_nm > supervisor_permitted_torque_nm ||
         reply->locally_accepted_torque_nm > reply->local_max_torque_nm) {
@@ -327,16 +361,18 @@ int main(int argc, char **argv)
     memset(&state, 0, sizeof(state));
     state.vehicle_speed_mps = 0.0f;
     state.battery_soc_0_1 = 0.80f;
-    state.battery_temperature_true_c = 25.0f;
-    state.battery_voltage_v = 370.0f;
+    state.battery_temperature_true_c = EVPS_BATTERY_AMBIENT_TEMP_C;
+    state.battery_open_circuit_voltage_v =
+        evps_battery_ocv_from_soc(state.battery_soc_0_1);
+    state.battery_voltage_v = state.battery_open_circuit_voltage_v;
     state.battery_current_a = 0.0f;
     state.motor_temperature_c = 35.0f;
     state.applied_torque_nm = 0.0f;
 
     printf("[plant] Connected to limits and supervisor services.\n");
-    printf("[plant] Running %lu logical cycles at dt=%.3f s.\n",
+    printf("[plant] v0.4 running %lu logical cycles at dt=%.3f s.\n",
            (unsigned long)cycles, EVPS_LOGICAL_DT_S);
-    printf("time_s,seq,speed_mps,battery_soc,temp_reported_c,current_a,requested_nm,supervisor_permitted_nm,local_accepted_nm,local_limit_nm,mode\n");
+    printf("time_s,seq,speed_mps,soc,temp_true_c,temp_reported_c,ocv_v,terminal_v,current_a,battery_terminal_power_w,motor_mechanical_power_w,battery_i2r_loss_w,motor_inverter_loss_w,requested_nm,supervisor_permitted_nm,local_accepted_nm,local_limit_nm,limit_flags,power_status,mode,observer_temp_c,r_thermal_c,r_voltage_v,r_terminal_power_w,r_power_conversion_w,r_soc_fraction,integrity_now,integrity_persistent\n");
     fflush(stdout);
 
     for (sequence = 1u; sequence <= cycles; ++sequence) {
@@ -346,6 +382,11 @@ int main(int argc, char **argv)
         evps_torque_accept_reply_t acceptance;
         uint64_t timestamp_ns = monotonic_now_ns();
         float applied_torque_nm;
+        float true_temperature_at_sample_c;
+        float ocv_at_sample_v;
+        float battery_i2r_loss_at_sample_w;
+        float motor_inverter_loss_at_sample_w;
+        const char *power_status;
 
         if (timestamp_ns == 0ULL) {
             fprintf(stderr, "[plant] clock_gettime(CLOCK_MONOTONIC) failed.\n");
@@ -355,6 +396,11 @@ int main(int argc, char **argv)
         }
 
         update_sensor_snapshot(&state, sequence, &measurement);
+        /* Preserve same-sample evaluator-only state for aligned CSV ground truth. */
+        true_temperature_at_sample_c = state.battery_temperature_true_c;
+        ocv_at_sample_v = state.battery_open_circuit_voltage_v;
+        battery_i2r_loss_at_sample_w = state.battery_internal_loss_power_w;
+        motor_inverter_loss_at_sample_w = state.motor_inverter_loss_power_w;
 
         if (send_limits_request(limits_coid, sequence, timestamp_ns,
                                 &measurement, &limits) != 0) {
@@ -379,21 +425,45 @@ int main(int argc, char **argv)
         }
 
         applied_torque_nm = acceptance.locally_accepted_torque_nm;
-        apply_plant_step(&state, &measurement, applied_torque_nm);
+        if (apply_plant_step(&state, &measurement, applied_torque_nm) != 0) {
+            name_close(supervisor_coid);
+            name_close(limits_coid);
+            return EXIT_FAILURE;
+        }
+
+        power_status = ((acceptance.limit_flags & EVPS_LIMIT_POWER_CAPPED) != 0u)
+                       ? "POWER_LIMITED" : "TORQUE_LIMITED";
 
         if ((sequence % EVPS_LOG_EVERY) == 0u || sequence == 1u || sequence == cycles) {
-            printf("%.2f,%lu,%.3f,%.4f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f,%s\n",
+            printf("%.2f,%lu,%.3f,%.4f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,0x%08lx,%s,%s,%.2f,%.3f,%.3f,%.2f,%.2f,%.7f,0x%08lx,0x%08lx\n",
                    (double)(sequence * EVPS_LOGICAL_DT_S),
                    (unsigned long)sequence,
                    (double)measurement.vehicle_speed_mps,
                    (double)measurement.battery_soc_0_1,
+                   (double)true_temperature_at_sample_c,
                    (double)measurement.battery_temperature_reported_c,
+                   (double)ocv_at_sample_v,
+                   (double)measurement.battery_voltage_v,
                    (double)measurement.battery_current_a,
+                   (double)measurement.battery_terminal_power_w,
+                   (double)measurement.motor_mechanical_power_w,
+                   (double)battery_i2r_loss_at_sample_w,
+                   (double)motor_inverter_loss_at_sample_w,
                    (double)measurement.requested_motor_torque_nm,
                    (double)command.permitted_torque_nm,
                    (double)acceptance.locally_accepted_torque_nm,
                    (double)acceptance.local_max_torque_nm,
-                   evps_mode_name(command.mode));
+                   (unsigned long)acceptance.limit_flags,
+                   power_status,
+                   evps_mode_name(command.mode),
+                   (double)command.integrity.estimated_battery_temperature_c,
+                   (double)command.integrity.thermal_residual_c,
+                   (double)command.integrity.voltage_model_residual_v,
+                   (double)command.integrity.terminal_power_residual_w,
+                   (double)command.integrity.power_conversion_residual_w,
+                   (double)command.integrity.soc_current_residual_0_1,
+                   (unsigned long)command.integrity.immediate_flags,
+                   (unsigned long)command.integrity.persistent_flags);
             fflush(stdout);
         }
     }
@@ -401,10 +471,17 @@ int main(int argc, char **argv)
     name_close(supervisor_coid);
     name_close(limits_coid);
 
-    printf("[plant] Simulation complete. Final speed=%.3f m/s, SOC=%.4f, true battery temp=%.2f C.\n",
+    printf("[plant] Simulation complete. Final speed=%.3f m/s (%.1f km/h), SOC=%.4f, true battery temp=%.2f C.\n",
            (double)state.vehicle_speed_mps,
+           (double)(state.vehicle_speed_mps * 3.6f),
            (double)state.battery_soc_0_1,
            (double)state.battery_temperature_true_c);
-    printf("[plant] Note: true temperature is printed for experiment evaluation only; it is not sent to the controllers.\n");
+    printf("[plant] Final battery terminal power=%.1f W; motor mechanical power=%.1f W; internal I2R loss=%.1f W.\n",
+           (double)state.battery_terminal_power_w,
+           (double)state.motor_mechanical_power_w,
+           (double)state.battery_internal_loss_power_w);
+    printf("[plant] Ground-truth temperature and internal losses are evaluator-only; they are not sent to controller processes.\n");
+    printf("[plant] Supervisor residual telemetry is diagnostic-only in v0.4; it does not automatically change torque.\n");
+
     return EXIT_SUCCESS;
 }

@@ -3,8 +3,9 @@
  *
  * Validates data freshness, request/limit consistency and basic operating
  * envelopes. It returns NORMAL, DEGRADED or SAFE plus permitted propulsion
- * torque. The independent thermal observer and cross-domain residual checks
- * are the next development increment, not yet implemented in v0.2.
+ * torque. v0.4 adds an independent supervisor-owned thermal state observer
+ * and a cross-domain residual bank. Residuals are diagnostic-only; the
+ * integrity monitor does not alter torque in this increment.
  */
 #include <errno.h>
 #include <stdint.h>
@@ -17,6 +18,7 @@
 #include <sys/neutrino.h>
 
 #include "evps_messages.h"
+#include "evps_integrity.h"
 
 typedef union {
     uint16_t type;
@@ -77,6 +79,7 @@ static int limits_reply_is_valid(const evps_supervisor_request_t *request)
 }
 
 static void make_supervisor_reply(const evps_supervisor_request_t *request,
+                                  evps_integrity_state_t *integrity_state,
                                   evps_supervisor_reply_t *reply)
 {
     const evps_measurement_t *m = &request->measurement;
@@ -84,10 +87,20 @@ static void make_supervisor_reply(const evps_supervisor_request_t *request,
     uint32_t faults = 0u;
     uint32_t mode = EVPS_MODE_NORMAL;
     float permitted_torque_nm = m->requested_motor_torque_nm;
+    evps_integrity_report_t integrity_report;
 
+    memset(&integrity_report, 0, sizeof(integrity_report));
     if (!evps_measurement_is_valid(m)) {
+        integrity_report.immediate_flags = EVPS_INTEGRITY_INVALID_SAMPLE;
+        integrity_report.persistent_flags = EVPS_INTEGRITY_INVALID_SAMPLE;
+        integrity_report.observer_valid = 0u;
         faults |= EVPS_FAULT_INVALID_DATA;
         mode = EVPS_MODE_SAFE;
+    } else if (evps_integrity_update(integrity_state, m,
+                                    request->header.sequence,
+                                    &integrity_report) != 0) {
+        integrity_report.immediate_flags |= EVPS_INTEGRITY_OBSERVER_INVALID;
+        integrity_report.observer_valid = 0u;
     }
 
     if (now_ns == 0ULL || now_ns < request->header.timestamp_ns ||
@@ -137,7 +150,7 @@ static void make_supervisor_reply(const evps_supervisor_request_t *request,
     }
 
     if (m->brake_0_1 > 0.05f) {
-        permitted_torque_nm = 0.0f; /* Regen is intentionally disabled in v0.2. */
+        permitted_torque_nm = 0.0f; /* Regen is intentionally disabled in v0.4. */
     }
 
     if (mode == EVPS_MODE_SAFE) {
@@ -161,6 +174,7 @@ static void make_supervisor_reply(const evps_supervisor_request_t *request,
     reply->permitted_torque_nm = permitted_torque_nm;
     reply->mode = mode;
     reply->fault_flags = faults;
+    reply->integrity = integrity_report;
 }
 
 static int run_server(void)
@@ -168,15 +182,18 @@ static int run_server(void)
     name_attach_t *attach;
     supervisor_receive_buffer_t incoming;
     struct _msg_info info;
+    evps_integrity_state_t integrity_state;
 
+    evps_integrity_init(&integrity_state);
     attach = name_attach(NULL, EVPS_SERVICE_SUPERVISOR, 0);
     if (attach == NULL) {
         perror("[supervisor] name_attach");
         return EXIT_FAILURE;
     }
 
-    printf("[supervisor] Ready. Service: /dev/name/local/%s\n",
+    printf("[supervisor] v0.4 ready. Service: /dev/name/local/%s\n",
            EVPS_SERVICE_SUPERVISOR);
+    printf("[supervisor] Cross-domain residual monitor active (diagnostic-only; no automatic torque action in v0.4).\n");
     fflush(stdout);
 
     for (;;) {
@@ -205,16 +222,26 @@ static int run_server(void)
 
         {
             evps_supervisor_reply_t reply;
-            make_supervisor_reply(&incoming.request, &reply);
+            make_supervisor_reply(&incoming.request, &integrity_state, &reply);
 
             if ((reply.header.sequence % EVPS_LOG_EVERY) == 0u ||
-                reply.mode != EVPS_MODE_NORMAL) {
-                printf("[supervisor] seq=%lu mode=%s requested=%.1f Nm permitted=%.1f Nm faults=0x%08lx\n",
+                reply.mode != EVPS_MODE_NORMAL ||
+                reply.integrity.persistent_flags != 0u) {
+                printf("[supervisor] seq=%lu mode=%s req=%.1fNm permit=%.1fNm local_limit=%.1fNm faults=0x%08lx | T_hat=%.2fC rT=%.2fC rV=%.2fV rPdc=%.1fW rPconv=%.1fW rSOC=%.6f flags=0x%08lx persistent=0x%08lx\n",
                        (unsigned long)reply.header.sequence,
                        evps_mode_name(reply.mode),
                        reply.requested_torque_nm,
                        reply.permitted_torque_nm,
-                       (unsigned long)reply.fault_flags);
+                       incoming.request.limits.max_drive_torque_nm,
+                       (unsigned long)reply.fault_flags,
+                       (double)reply.integrity.estimated_battery_temperature_c,
+                       (double)reply.integrity.thermal_residual_c,
+                       (double)reply.integrity.voltage_model_residual_v,
+                       (double)reply.integrity.terminal_power_residual_w,
+                       (double)reply.integrity.power_conversion_residual_w,
+                       (double)reply.integrity.soc_current_residual_0_1,
+                       (unsigned long)reply.integrity.immediate_flags,
+                       (unsigned long)reply.integrity.persistent_flags);
                 fflush(stdout);
             }
 

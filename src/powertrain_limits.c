@@ -1,10 +1,9 @@
 /*
- * EVPS Process 2: local powertrain limits service.
+ * EVPS Process 2: local battery/motor operating-envelope service.
  *
- * Receives sensor snapshots from vehicle_plant, calculates a conservative
- * battery/motor envelope, then independently revalidates the supervisor's
- * torque proposal before the plant is allowed to apply it. This v0.2 model is
- * deliberately simple and is not a production BMS/motor map.
+ * v0.4 retains the v0.3 shared motor/inverter efficiency as the plant and interprets
+ * EVPS_MAX_BATTERY_POWER_W as a battery-terminal electrical-power limit.
+ * The service independently re-evaluates the envelope before torque is applied.
  */
 #include <errno.h>
 #include <stdint.h>
@@ -16,6 +15,7 @@
 #include <sys/neutrino.h>
 
 #include "evps_messages.h"
+#include "evps_model.h"
 
 typedef union {
     uint16_t type;
@@ -52,11 +52,10 @@ static void calculate_limits(const evps_measurement_t *m,
     float battery_power_limit_w = EVPS_MAX_BATTERY_POWER_W;
     float motor_torque_limit_nm = EVPS_MAX_MOTOR_TORQUE_NM;
     float battery_torque_limit_nm;
-    float omega_for_power;
     float motor_temperature_scale = 1.0f;
     uint32_t flags = 0u;
 
-    /* Battery temperature derating: full power to 40 C, then linear derating. */
+    /* Battery temperature derating: full terminal power to 40 C, then linear. */
     if (m->battery_temperature_reported_c > 40.0f) {
         float excess_c = m->battery_temperature_reported_c - 40.0f;
         battery_power_limit_w = EVPS_MAX_BATTERY_POWER_W - (1600.0f * excess_c);
@@ -80,15 +79,17 @@ static void calculate_limits(const evps_measurement_t *m,
     }
     motor_torque_limit_nm *= motor_temperature_scale;
 
-    /* Convert available electrical power to an approximate torque limit. */
-    omega_for_power = m->motor_speed_rad_s;
-    if (omega_for_power < 25.0f) {
-        omega_for_power = 25.0f;
-    }
-    battery_torque_limit_nm = (battery_power_limit_w * 0.90f) / omega_for_power;
+    /*
+     * Convert the same battery-terminal-power limit into motor torque used by
+     * the plant's Pbattery = Pmotor / eta_motor_inverter relationship.
+     */
+    battery_torque_limit_nm =
+        evps_motor_torque_limit_from_battery_power(battery_power_limit_w,
+                                                   m->motor_speed_rad_s);
 
-    if (battery_torque_limit_nm < motor_torque_limit_nm) {
+    if (battery_torque_limit_nm + 0.001f < motor_torque_limit_nm) {
         motor_torque_limit_nm = battery_torque_limit_nm;
+        flags |= EVPS_LIMIT_POWER_CAPPED;
     }
 
     memset(reply, 0, sizeof(*reply));
@@ -136,7 +137,10 @@ static int run_server(void)
         return EXIT_FAILURE;
     }
 
-    printf("[limits] Ready. Service: /dev/name/local/%s\n", EVPS_SERVICE_LIMITS);
+    printf("[limits] v0.4 ready. Service: /dev/name/local/%s\n",
+           EVPS_SERVICE_LIMITS);
+    printf("[limits] Battery power cap is terminal electrical power; motor/inverter eta=%.2f.\n",
+           (double)EVPS_MOTOR_INVERTER_EFFICIENCY);
     fflush(stdout);
 
     for (;;) {
@@ -214,6 +218,7 @@ static int run_server(void)
                                  request->header.sequence,
                                  request->header.timestamp_ns);
             }
+
             accepted = proposed;
             clamp_applied = 0u;
             if (accepted > current_limits.max_drive_torque_nm) {
@@ -241,9 +246,10 @@ static int run_server(void)
             }
 
             if (clamp_applied != 0u) {
-                printf("[limits] seq=%lu locally clamped supervisor torque %.1f -> %.1f Nm\n",
+                printf("[limits] seq=%lu locally clamped supervisor torque %.2f -> %.2f Nm (flags=0x%08lx)\n",
                        (unsigned long)request->header.sequence,
-                       (double)proposed, (double)accepted);
+                       (double)proposed, (double)accepted,
+                       (unsigned long)current_limits.limit_flags);
                 fflush(stdout);
             }
         } else {

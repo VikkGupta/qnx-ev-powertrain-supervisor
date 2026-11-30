@@ -1,68 +1,143 @@
-# QNX EV Powertrain Supervisor — v0.2 vertical slice
+# QNX EV Powertrain Integrity Supervisor — v0.4.0
 
-This increment moves from the two-process IPC smoke test to the first three-process application skeleton:
+A QNX 8.0 x86_64 multi-process EV powertrain simulation prototype. **v0.4 introduces a supervisor-owned independent battery thermal observer and a cross-domain residual bank** spanning thermal, electrical, power-conversion, and SOC/current relationships.
 
-1. `vehicle_plant` — owns simplified simulated vehicle/battery state and orchestrates each logical cycle.
-2. `powertrain_limits` — receives a measurement snapshot, calculates a battery/motor torque envelope, and independently revalidates the supervisor's proposed torque before returning an accepted value.
-3. `vehicle_supervisor` — validates message freshness and consistency, selects NORMAL/DEGRADED/SAFE, and returns a permitted propulsion torque proposal.
+> **Scope and safety:** this is an educational simulation and engineering research prototype. It is not a production BMS, motor controller, vehicle ECU, safety-certified system, or validated physical battery protection function. v0.4 residuals are diagnostic-only and do not automatically modify the torque command.
 
-All three are native QNX C processes. Python is not part of the real-time control path; it will be used later on the Windows host for log analysis, charts, test automation, and optional ML training.
+## Project proposition
 
-## Important scope note
+The project explores whether a QNX-native supervisor can evaluate the physical consistency of measurements from several EV powertrain domains, rather than relying only on individual sensor range checks. The supervisor maintains an independent approximate thermal state and calculates residuals between reported measurements and separate physical relationships.
 
-This is an educational simulation prototype, not a production BMS, motor controller, vehicle ECU, or safety-certified system. Regenerative braking, real sensor drivers, CAN, an independent thermal observer, cross-domain residual diagnosis, hard real-time scheduling, fault injection, and AI are not implemented in v0.2.
+The v0.4 increment establishes the deterministic integrity-monitoring foundation. Controlled fault injection, fault isolation, uncertainty-aware envelope synthesis, and AI-assisted classification are later increments; they are not claimed as implemented in v0.4.
 
-The plant contains a hidden simulated battery temperature. Only the reported sensor value is transmitted to the controller processes. In this increment the sensor bias is zero; the independent observer and controlled bias experiment will be added next.
+## What changed in v0.4
 
-The plant advances in 10 ms **logical** steps but currently runs as fast as synchronous IPC permits. This is not yet a wall-clock 100 Hz real-time loop. Do not interpret VMware timing as a hard real-time guarantee.
+- Added `src/evps_integrity.c` and `common/evps_integrity.h` for a supervisor-owned thermal observer and residual bank.
+- Added residuals for reported-vs-estimated temperature, Thevenin voltage consistency, terminal power vs `V*I`, motor-vs-battery power conversion, and SOC change vs coulomb counting.
+- Added per-residual threshold checks and a three-consecutive-sample persistence counter.
+- Added residual fields to the supervisor reply and plant telemetry. The plant's true temperature remains evaluator-only and is never transmitted to the supervisor.
+- Bumped `EVPS_PROTOCOL_VERSION` from 2 to 3 because the supervisor reply structure changed. Deploy all three v0.4 executables together; do not mix v0.2/v0.3/v0.4 processes.
+- Added host-side integrity unit tests, including a 10,000-sample nominal trace and synthetic residual injections.
 
-## Build on Windows
+## Architecture
+
+1. `vehicle_plant` — owns simulated physical state, creates sensor-visible measurements, requests decisions, applies only locally accepted torque, and emits evaluator telemetry.
+2. `powertrain_limits` — calculates local battery and motor operating limits and independently revalidates the supervisor's torque proposal.
+3. `vehicle_supervisor` — validates messages and basic operating envelopes; owns the independent thermal observer and cross-domain residual bank; reports immediate and persistent residual flags.
+
+The QNX processes communicate through native synchronous message passing (`name_attach`, `name_open`, `MsgSend`, `MsgReceive`, `MsgReply`). No new QNX process was added in v0.4: integrity analysis runs inside the existing supervisor process. The host-side test and plotting tools do not participate in the QNX control path.
+
+### v0.4 data path
+
+```text
+Vehicle Plant
+  | sensor-visible measurements only
+  +-----------------------> Powertrain Limits
+  |                            | local operating envelope
+  +--------------------------> Vehicle Supervisor
+                               | independent observer + residual bank
+                               | supervisor torque proposal
+  Vehicle Plant <--------------+
+       |
+       +--> Powertrain Limits: independent local torque acceptance
+       |
+       +--> applies only locally accepted torque
+```
+
+The plant's true battery temperature and internal-loss bookkeeping remain evaluator-only. They can appear in the plant's local experiment log, but they are not part of the IPC measurement structure.
+
+## Repository layout
+
+```text
+qnx-ev-powertrain-v0.4/
+├── common/
+│   ├── evps_messages.h
+│   ├── evps_model.h
+│   └── evps_integrity.h
+├── src/
+│   ├── evps_model.c
+│   ├── evps_integrity.c
+│   ├── vehicle_plant.c
+│   ├── powertrain_limits.c
+│   └── vehicle_supervisor.c
+├── tests/
+│   ├── test_evps_model.c
+│   ├── test_evps_integrity.c
+│   └── qnx_mock/sys/iofunc.h  # host-test shim only
+├── tools/
+│   └── analyze_v04.py
+├── docs/
+│   ├── architecture.md
+│   ├── interface_contract.md
+│   ├── model_assumptions.md
+│   ├── integrity_engine.md
+│   ├── v04_validation.md
+│   └── next_steps.md
+├── build.cmd
+└── build_host_tests.cmd
+```
+
+## 1. Run host-side unit tests
+
+These tests do not require QNX or VMware. Open a Visual Studio **Developer PowerShell** or **x64 Native Tools Command Prompt**, navigate to the project directory, and run:
+
+```cmd
+build_host_tests.cmd
+```
+
+The script builds and runs:
+
+- `test_evps_model.exe` — physical-model functions.
+- `test_evps_integrity.exe` — observer and residual-bank behaviour.
+
+`tests/qnx_mock/sys/iofunc.h` supplies only the `_IO_MAX` message-ID constant needed to compile the shared message definitions on Windows. It is not used for QNX builds.
+
+## 2. Build the QNX x86_64 applications
+
+On Windows:
 
 1. Open VS Code.
-2. In QNX Toolkit, select the installed SDP.
+2. Select the installed QNX SDP in QNX Toolkit.
 3. Select **QNX Commands → Open QNX Local Terminal**.
-4. Change directory to this project folder.
+4. Change to the project directory.
 5. Run:
 
 ```cmd
 build.cmd
 ```
 
-The script uses `qcc -Vgcc_ntox86_64` and produces:
+The script compiles the shared physical model and integrity module, then builds:
 
 - `build\vehicle_plant`
 - `build\powertrain_limits`
 - `build\vehicle_supervisor`
 
-## Deploy to the running QNX VMware target
+These are QNX x86_64 executables, not Windows programs.
 
-The example below assumes the target currently has IP `YOUR_QNX_TARGET_IP`, user `qnxuser`, and the SSH MAC workaround that was successful in this environment.
+## 3. Deploy to a QNX target
 
-Set the target IP address to the address reported by
-`ifconfig -a` inside your QNX virtual machine.
+Stop all running v0.2/v0.3 application processes before replacing their executable files. Set the target IP to the address reported by `ifconfig -a` inside QNX:
 
-Example:
-
+```powershell
 $QNX_TARGET_IP = "YOUR_QNX_TARGET_IP"
-
-From Windows PowerShell, in the project directory:
-
-```powershell
-scp -o MACs=hmac-sha2-256 build\vehicle_plant build\powertrain_limits build\vehicle_supervisor qnxuser@${QNX_TARGET_IP}:/data/home/qnxuser/
 ```
 
-If the installed OpenSSH SCP client requires legacy SCP mode, use `-O`:
+From Windows PowerShell in the project directory:
 
 ```powershell
-scp -O -o MACs=hmac-sha2-256 build\vehicle_plant build\powertrain_limits build\vehicle_supervisor qnxuser@${QNX_TARGET_IP}:/data/home/qnxuser/
+scp -o MACs=hmac-sha2-256 .\build\vehicle_plant .\build\powertrain_limits .\build\vehicle_supervisor "qnxuser@${QNX_TARGET_IP}:/data/home/qnxuser/"
 ```
 
-## Run on QNX
-
-Open three separate SSH sessions to the QNX target. Use the same SSH command that worked during setup:
+If the OpenSSH client requires legacy SCP mode, retry with `-O`:
 
 ```powershell
-ssh -m hmac-sha2-256 qnxuser@${QNX_TARGET_IP}
+scp -O -o MACs=hmac-sha2-256 .\build\vehicle_plant .\build\powertrain_limits .\build\vehicle_supervisor "qnxuser@${QNX_TARGET_IP}:/data/home/qnxuser/"
+```
+
+Open three SSH sessions:
+
+```powershell
+ssh -m hmac-sha2-256 "qnxuser@$QNX_TARGET_IP"
 ```
 
 In each QNX session:
@@ -72,7 +147,7 @@ cd /data/home/qnxuser
 chmod +x vehicle_plant powertrain_limits vehicle_supervisor
 ```
 
-Start the servers first.
+Start services in this order:
 
 **Terminal 1 — powertrain limits:**
 
@@ -80,54 +155,60 @@ Start the servers first.
 ./powertrain_limits
 ```
 
-Expected:
-
-```text
-[limits] Ready. Service: /dev/name/local/evps_powertrain_limits
-```
-
-**Terminal 2 — supervisor:**
+**Terminal 2 — vehicle supervisor:**
 
 ```sh
 ./vehicle_supervisor
 ```
 
-Expected:
-
-```text
-[supervisor] Ready. Service: /dev/name/local/evps_vehicle_supervisor
-```
-
-**Terminal 3 — vehicle plant/client:**
+**Terminal 3 — vehicle plant:**
 
 ```sh
 ./vehicle_plant 100
+./vehicle_plant 10000
 ```
 
-The plant runs 100 logical cycles by default. You can request another count from 1 to 10000:
+The second command is a separate run; execute it after the first plant process exits. The simulation advances in 10 ms logical increments, but the current loop runs as fast as synchronous IPC allows. It is **not** a wall-clock 100 Hz real-time task.
 
-```sh
-./vehicle_plant 500
+## 4. Capture and analyse a run
+
+From Windows PowerShell in the project directory:
+
+```powershell
+$QNX_TARGET_IP = "YOUR_QNX_TARGET_IP"
+New-Item -ItemType Directory -Force results\raw | Out-Null
+ssh -m hmac-sha2-256 "qnxuser@$QNX_TARGET_IP" "/data/home/qnxuser/vehicle_plant 10000" > results\raw\v04_10000_cycle_run.txt
 ```
 
-The plant prints a compact CSV-like telemetry view every 10 cycles. The limits and supervisor processes remain running so another plant run can connect. Stop server sessions with Ctrl+C when finished.
+The two server processes must already be running. Install the optional plotting dependency:
 
-## Protocol and IPC
+```powershell
+py -m pip install -r requirements-analysis.txt
+```
 
-The common message contract lives in `common/evps_messages.h`. Every message includes a type, protocol version, sequence number, `CLOCK_MONOTONIC` sample timestamp, message size, and source ID.
+Then analyse and plot:
 
-The servers use `name_attach()` and `MsgReceive()`; the plant uses `name_open()` and `MsgSend()`; servers return fixed-size responses with `MsgReply()`. Receivers validate both the received and source message lengths using the `_msg_info` filled by `MsgReceive()`.
+```powershell
+py tools\analyze_v04.py results\raw\v04_10000_cycle_run.txt
+```
 
-## v0.2 acceptance checks
+The tool reports maximum absolute residuals, persistent-flag counts, final simulation state, and writes residual, temperature, power-flow, SOC and torque plots under `results/plots/`.
 
-- All three binaries compile without errors using the QNX x86_64 compiler target.
-- Both server services register successfully.
-- The plant connects to both services.
-- 100 measurement/limits/supervisor cycles complete.
-- Every response has a matching sequence and timestamp.
-- The supervisor's permitted propulsion torque is finite and non-negative.
-- The powertrain-limits process independently accepts or clamps the proposed torque against its local envelope.
-- The plant applies only the locally accepted torque.
-- Normal run remains in NORMAL mode for the nominal starting conditions.
+## Interpretation and limitations
 
-These checks are intended for the first integration run. We will add unit tests, fault scenarios, and measured timing evidence in later increments.
+- v0.4 residual thresholds are initial engineering thresholds, not statistically calibrated detection limits.
+- The independent thermal observer uses a deliberately separate approximate parameter set and assumes the documented nominal initial pack temperature is 25°C. A different initial condition requires an explicit observer initialisation strategy.
+- The terminal-power residual (`P_reported - V*I`) is an interface/channel consistency check. In the current plant, terminal power is calculated from `V*I`, so it is not an independent sensor redundancy claim.
+- The motor/battery power-conversion residual checks the consistency of the configured efficiency relationship. In the current plant, the relationship is generated by the same model assumptions; it is not yet a validated independent motor/inverter measurement.
+- The thermal and voltage residuals provide the primary independent-model comparisons in this increment. Their detection thresholds require nominal-noise calibration and controlled fault injection in v0.5/v0.7.
+- The integrity monitor is **diagnostic-only in v0.4**. Its flags do not change operating mode or torque. Existing v0.3 supervisory range checks remain active.
+- The pack and vehicle parameters are illustrative, not calibrated to a named production vehicle.
+- VMware timing does not establish physical ECU hard-real-time performance.
+
+## Development history
+
+- **v0.1:** QNX cross-compilation, native execution, two-process IPC smoke test.
+- **v0.2:** Three-process EV plant / powertrain-limits / supervisor vertical slice.
+- **v0.3:** Shared power-flow model, Thevenin battery terminal-power solver, pack thermal model and portable physical-model tests.
+- **v0.4:** Independent supervisor thermal observer, cross-domain residual bank, persistence flags and integrity unit tests.
+- **Next:** controlled sensor-bias and cross-channel fault experiments; residual calibration; then deterministic fault isolation and uncertainty-aware envelope synthesis.
