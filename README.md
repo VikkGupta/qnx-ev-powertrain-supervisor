@@ -1,6 +1,9 @@
-# QNX EV Powertrain Integrity Supervisor — v0.4.0
+# QNX Vehicle Motion & Powertrain Supervisor — v0.4.1 design baseline
 
 A QNX 8.0 x86_64 multi-process EV powertrain simulation prototype. **v0.4 introduces a supervisor-owned independent battery thermal observer and a cross-domain residual bank** spanning thermal, electrical, power-conversion, and SOC/current relationships.
+
+
+> **v0.4.1 status — documentation/design increment only:** the runnable C source, QNX applications, and current IPC protocol remain at the validated v0.4.0 implementation baseline (protocol v3). This package adds the approved-for-review 7-DOF / dual-motor vehicle-motion requirements and interface design. It does **not** implement the 7-DOF plant, TC, AYC, torque distribution, regenerative braking, or protocol v4. See `CHANGELOG.md` and `docs/vehicle_motion_srs_v0.1.docx`.
 
 > **Scope and safety:** this is an educational simulation and engineering research prototype. It is not a production BMS, motor controller, vehicle ECU, safety-certified system, or validated physical battery protection function. v0.4 residuals are diagnostic-only and do not automatically modify the torque command.
 
@@ -67,12 +70,15 @@ qnx-ev-powertrain-v0.4/
 ├── tools/
 │   └── analyze_v04.py
 ├── docs/
+│   ├── vehicle_motion_srs_v0.1.docx
+│   ├── vehicle_motion_design_baseline_v0.1.md
 │   ├── architecture.md
 │   ├── interface_contract.md
 │   ├── model_assumptions.md
 │   ├── integrity_engine.md
 │   ├── v04_validation.md
 │   └── next_steps.md
+├── CHANGELOG.md
 ├── build.cmd
 └── build_host_tests.cmd
 ```
@@ -193,6 +199,14 @@ py tools\analyze_v04.py results\raw\v04_10000_cycle_run.txt
 ```
 
 The tool reports maximum absolute residuals, persistent-flag counts, final simulation state, and writes residual, temperature, power-flow, SOC and torque plots under `results/plots/`.
+
+## v0.4.1 vehicle-motion design baseline (not yet implemented)
+
+The new design baseline selects a 7-DOF planar vehicle model (longitudinal, lateral, yaw, and four wheel rotational states) and dual-motor front/rear AWD with an open differential on each axle. It specifies steering input, combined-slip tire forces, TC, brake-based AYC, front/rear axle torque distribution, regenerative braking, friction-brake blending, and a common actuator-allocation interface.
+
+With one motor per axle and open differentials, the architecture does not provide independent left/right electric wheel torque. Initial yaw-moment control is therefore brake-based. See `docs/vehicle_motion_srs_v0.1.docx` for requirements and proposed protocol-v4 data structures.
+
+The current C implementation remains the v0.4.0 longitudinal prototype and protocol v3. The new vehicle-motion functions are requirements only. Do not mix future protocol-v4 binaries with current protocol-v3 applications.
 
 ## Interpretation and limitations
 

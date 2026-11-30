@@ -1,97 +1,71 @@
-# Person A handoff — QNX/C engineering (v0.4.0)
+# Person A handoff — v0.4.1 design baseline
 
-## Ownership
+## What this package is
 
-This package is the Person A implementation baseline for `feature/qnx-integrity-c`.
-It contains the complete QNX C application and its shared interfaces, physical-model
-and integrity-engine modules, portable host tests, build scripts, and engineering
-notes. It does not contain Person B's Python machine-learning pipeline or an AI model.
+This package preserves the v0.4.0 QNX/C implementation and adds the vehicle-motion
+requirements and interface design baseline. **v0.4.1 is a documentation/design
+increment only.** The current executable source and QNX IPC protocol remain at
+v0.4.0 / protocol v3.
 
-## Important version state
+The full requirements and interface document is:
 
-- The GitHub `main` branch remains at v0.2 as the known baseline.
-- Apply this complete v0.4.0 project snapshot to the local checkout of
-  `feature/qnx-integrity-c`, not to `main`.
-- This snapshot includes the v0.3 physical-model work as well as the v0.4 integrity
-  observer/residual-bank increment. It is intended to advance the Person A branch
-  from v0.2 directly to the v0.4 development baseline.
-- The QNX IPC protocol is version 3. Deploy all three v0.4 executables together;
-  never mix v0.2/v0.3 and v0.4 processes.
+`docs/vehicle_motion_srs_v0.1.docx`
 
-## Apply it to the Git branch
+A short navigation summary is:
 
-1. In GitHub Desktop, open the repository and select `feature/qnx-integrity-c`.
-2. Extract this ZIP. Open the extracted `qnx-ev-powertrain-v0.4` folder.
-3. Copy the *contents* of that folder into the root of your local repository checkout.
-   Do not copy the parent folder as a nested directory. Allow the existing project
-   files to be replaced/updated when Windows asks.
-4. Do not delete, move, or replace the repository's hidden `.git` directory.
-5. Review the changed files in GitHub Desktop. Commit on
-   `feature/qnx-integrity-c` with a message such as:
-   `feat: add v0.4 cross-domain integrity engine`
-6. Push/publish the branch. Confirm the branch selector still shows
-   `feature/qnx-integrity-c` before committing.
+`docs/vehicle_motion_design_baseline_v0.1.md`
 
-## Person A build and test sequence
+## Selected design
 
-### 1. Portable host tests
+- 7-DOF planar vehicle model: longitudinal velocity, lateral velocity, yaw rate,
+  and four wheel rotational speeds.
+- Dual-motor front/rear AWD: one motor per axle, each through a fixed reduction
+  and open differential.
+- Four individual friction-brake actuators.
+- Steering-wheel angle as the initial driver steering command. Steering torque
+  and EPS/column dynamics are deferred.
+- TC, yaw reference, brake-based AYC, front/rear axle torque distribution,
+  regenerative braking, friction-brake blending and a common deterministic
+  actuator allocator.
 
-Open **x64 Native Tools Command Prompt for VS 2026** (or a Visual Studio Developer
-PowerShell), change directory to the project root, and run:
+**Hardware/control boundary:** two axle motors plus open differentials provide
+front/rear torque distribution, not independently commanded left/right electric
+wheel torque. Initial yaw-moment intervention is brake-based. Four-motor or active-
+differential electric torque vectoring is outside this baseline.
 
-```cmd
-build_host_tests.cmd
-```
+## Version and compatibility
 
-This runs the physical-model and integrity-engine unit tests. The package was also
-checked in the preparation environment with GCC: 21 physical-model tests and 16
-integrity tests passed. Re-run the supplied script on the Windows development
-machine and record its actual output.
+- Current runnable code: v0.4.0 behavior.
+- Current `EVPS_PROTOCOL_VERSION`: 3.
+- Proposed future interface: protocol v4, design only.
+- Do not mix v3 and future v4 executables. Migrate and rebuild all three QNX
+  applications together when protocol v4 is implemented.
+- Preserve the validated v0.4.0 commit (`28e34ed` in the Person A branch).
+- Begin implementation from a separate feature branch after the design/open
+  decisions are reviewed and the interface contract is frozen.
 
-### 2. QNX build
+## What is not implemented by this package
 
-Open **VS Code → QNX Commands → Open QNX Local Terminal**, select the QNX SDP 8.0
-installation, change directory to the project root, and run:
+The 7-DOF vehicle plant, dual motor, four wheel-level dynamics, steering model,
+TC, AYC, axle torque distribution, regenerative braking, friction-brake blending,
+and protocol-v4 structures are not in the current C runtime. This package does
+not claim these features have been built or tested.
 
-```cmd
-build.cmd
-```
+## Existing v0.4.0 validation evidence
 
-Expected outputs are `build\vehicle_plant`, `build\powertrain_limits`, and
-`build\vehicle_supervisor`. Record the compiler output; do not describe the target
-build as passed until it succeeds on the QNX toolchain.
+The v0.4.0 C implementation previously passed 21 physical-model and 16
+integrity-engine host tests on the developer machine, built with QNX SDP 8.0
+for x86_64, and completed 100-cycle and 10,000-cycle nominal runs on the QNX
+VMware target. These results validate only the existing v0.4.0 scope, not the
+new vehicle-motion requirements.
 
-### 3. Target execution
+## Person A next actions
 
-Deploy all three newly built executables to the QNX 8.0 x86_64 target. Stop any old
-v0.2/v0.3 processes first. Start services in this order:
-
-1. `powertrain_limits`
-2. `vehicle_supervisor`
-3. `vehicle_plant 100`, then a separate `vehicle_plant 10000` run
-
-Save the complete terminal output under `results/raw/` and run
-`tools/analyze_v04.py` against the captured log.
-
-## What v0.4 does — and does not do
-
-- Implements a supervisor-owned approximate thermal observer and cross-domain
-  residual bank for temperature, voltage, terminal power, power conversion, and
-  SOC/current consistency.
-- Implements threshold checks and three-consecutive-sample persistence flags.
-- Integrity flags are **diagnostic-only** in v0.4. They do not yet change the torque
-  command or supervisory mode.
-- Controlled fault injection, calibrated thresholds, fault isolation, uncertainty-
-  aware torque-envelope synthesis, and AI-assisted classification are later work.
-- This is a simulation/research prototype, not a production BMS/controller and not
-  an ISO 26262 or ASIL-certified system.
-
-## Acceptance gate for Person A
-
-Do not call v0.4 integrated or target-validated until:
-
-- the Windows host tests pass on the development machine;
-- `build.cmd` succeeds with QNX SDP 8.0 for x86_64;
-- all three v0.4 processes run together on the QNX VMware target;
-- a 10,000-cycle trace is captured and analysed;
-- residual flags and protocol version are checked in the captured output.
+1. Review the SRS and the dual-motor/open-differential control boundary.
+2. Close geometry, motor maps, charge acceptance, tires, steering, brake and
+   control calibration decisions listed in the document.
+3. Freeze coordinate frames, signs, units, parameter file and protocol-v4 C
+   layouts before coding.
+4. Implement the 7-DOF plant in a separate branch, with unit tests and open-loop
+   manoeuvre tests before adding TC/AYC.
+5. Keep Windows offline analysis and tests outside the QNX runtime control path.
