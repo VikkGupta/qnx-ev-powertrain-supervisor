@@ -8,5 +8,9 @@ build/*
 *.log
 results/raw/*
 !results/raw/.gitkeep
+!results/raw/v043_host_reference.csv
 __pycache__/
 .vscode/
+
+# Static-analysis outputs
+*.plist

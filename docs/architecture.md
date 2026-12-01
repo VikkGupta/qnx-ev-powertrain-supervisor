@@ -1,99 +1,90 @@
-# System architecture — QNX EV Powertrain Integrity Supervisor v0.4
+# System architecture — QNX Integrated Vehicle Dynamics & Motion Supervisor
 
-## System purpose
+## Architecture baseline v0.4.2
 
-The prototype studies cross-domain physical consistency monitoring in a simulated EV powertrain. QNX runs three independent application processes. The vehicle supervisor owns an independent thermal observer and residual bank; it evaluates whether measurements from the battery, electrical, motor and vehicle domains agree with simplified physical relationships.
+The repository now has two deliberately separate execution paths.
 
-v0.4 is a diagnostic foundation. Residuals are reported but do not yet change the torque command. Fault isolation, uncertainty-aware envelope synthesis, and AI-assisted diagnosis are future increments and are not represented as implemented in this release.
+## 1. Legacy EVPS v0.4 QNX services
 
-## QNX process architecture
+Three QNX 8.0 x86_64 processes continue to provide the original longitudinal/powertrain demonstrator:
 
-### Process 1 — `vehicle_plant`
+- `vehicle_plant`: owns the legacy battery, motor and longitudinal vehicle plant; generates measurements and applies locally accepted torque.
+- `powertrain_limits`: calculates and revalidates the legacy pack/motor torque envelope.
+- `vehicle_supervisor`: performs existing message/range checks, operating-mode arbitration and the independent battery thermal observer/residual bank.
 
-Responsibilities:
+The three services use QNX native message passing and `EVPS_PROTOCOL_VERSION == 3`. Their older battery assumption set remains in `common/evps_model.h`.
 
-- Own simulated battery, motor and longitudinal vehicle state.
-- Generate sensor-visible measurements with sequence and monotonic timestamp.
-- Keep true battery temperature and internal loss accounting on the evaluator side.
-- Request a local powertrain operating envelope.
-- Request a supervisory torque decision.
-- Submit the proposed torque for independent local acceptance.
-- Apply only locally accepted torque and advance the plant.
-- Emit CSV-like telemetry including evaluator-only truth and supervisor diagnostic residuals.
+## 2. New EV14 standalone vehicle-dynamics subsystem
 
-### Process 2 — `powertrain_limits`
+The new subsystem is portable C11. It does not include QNX-specific message headers:
 
-Responsibilities:
+- `common/ev14_model.h`: parameter, state, input, output and trajectory assessment types.
+- `src/ev14_model.c`: parameter validation, 14-DOF dynamics, RK4 integration and trajectory feasibility checks.
+- `src/vehicle_dynamics_14dof.c`: scenario runner and CSV-like output.
 
-- Calculate the local battery-terminal-power envelope.
-- Apply existing SOC, battery-temperature and motor-temperature derating rules.
-- Convert power limits into an available motor torque envelope.
-- Independently recompute the local limit before accepting a supervisor proposal.
-- Clamp any proposal that exceeds its local envelope.
+The `build.cmd` script builds it as `build/vehicle_dynamics_14dof`. It can run independently from the legacy QNX services.
 
-### Process 3 — `vehicle_supervisor`
+## 3. 14-DOF plant structure
 
-Responsibilities:
+```text
+Driver / scenario inputs
+  steering road-wheel angle
+  front and rear motor shaft torque
+  four friction brake torque magnitudes
+  four road heights and friction values
+                 |
+                 v
+       +----------------------+
+       |      EV14 Plant      |
+       |                      |
+       | Sprung rigid body    |
+       | X/Y/Z + roll/pitch/yaw|
+       |                      |
+       | 4 unsprung z states  |
+       | 4 wheel-spin states  |
+       |                      |
+       | Suspension + ARBs   |
+       | Tire combined slip  |
+       | Dual-motor AWD      |
+       | Road loads           |
+       +----------+-----------+
+                  |
+                  v
+       State + force measurements
+                  |
+                  v
+       +----------------------+
+       | Trajectory Feasibility|
+       | Kinematic / dynamic  |
+       | continuity checks    |
+       +----------+-----------+
+                  |
+           ACCEPT / LIMIT / REJECT
+```
 
-- Validate measurement, message version, size, sequence/timestamp association and limit reply.
-- Preserve the existing NORMAL / DEGRADED / SAFE operating-mode framework and deterministic torque arbitration.
-- Own an independent approximate battery thermal state observer.
-- Calculate thermal, voltage-model, terminal-power, power-conversion and SOC/current residuals.
-- Track immediate threshold exceedances and three-sample persistence.
-- Return the residual report to the plant for logging.
+The 14 generalized coordinates are six sprung-body coordinates (global position X/Y/Z and roll/pitch/yaw), four unsprung vertical coordinates and four wheel rotation coordinates. The integrated state contains the 14 coordinates and their 14 rates, for 28 first-order scalar state values.
 
-The integrity report is diagnostic-only in v0.4. Existing range/freshness checks continue to influence the operating mode; residual flags do not yet change mode or torque.
+## 4. Trajectory feasibility functions
 
-## Message flow
+`ev14_motion_assess` evaluates one trajectory point against:
 
-For each plant sample:
+- road-wheel steering feasibility from `atan(wheelbase * curvature)`;
+- combined longitudinal/lateral acceleration versus a configurable fraction of `mu*g`;
+- longitudinal drive and braking acceleration bounds;
+- sample timestamp, curvature-rate and longitudinal-jerk continuity.
 
-1. Plant sends `EVPS_MSG_LIMITS_REQUEST` to `powertrain_limits`.
-2. Limits process replies with `EVPS_MSG_LIMITS_REPLY`.
-3. Plant sends the measurement and limits reply to `vehicle_supervisor` using `EVPS_MSG_SUPERVISOR_REQ`.
-4. Supervisor calculates its deterministic torque proposal and integrity residual report, then returns `EVPS_MSG_SUPERVISOR_REP`.
-5. Plant submits the proposed torque to `powertrain_limits` using `EVPS_MSG_TORQUE_ACCEPT_REQUEST`.
-6. Limits process independently re-evaluates its local envelope and returns `EVPS_MSG_TORQUE_ACCEPT_REPLY`.
-7. Plant applies only the locally accepted torque.
+It returns `ACCEPT`, `LIMIT` or `REJECT` and a diagnostic flag mask. It does not generate a corrected trajectory, perform closed-loop tracking or allocate a new actuator command.
 
-The QNX processes use native synchronous message passing (`name_attach`, `name_open`, `MsgSend`, `MsgReceive`, `MsgReply`). No fourth QNX process is introduced in v0.4.
+## 5. Integration boundary and migration plan
 
-## Information boundary
+The EV14 subsystem is not yet wired into the old `vehicle_supervisor`/`powertrain_limits` message flow. There is no EV14 QNX IPC protocol in v0.4.2. Protocol v3 remains unchanged for the original services.
 
-The measurement message contains controller-visible signals: SOC, battery terminal voltage/current/power, reported temperature, motor speed/mechanical power/temperature, vehicle speed and driver requests.
+Next integration increment should define a versioned sensor/actuator snapshot contract containing the 14-DOF state estimate, wheel-level loads/slips, road friction estimate, trajectory point and actuator status. A future vehicle supervisor can consume the sensor-facing interface and must not receive hidden plant truth or injected evaluator fault labels.
 
-The following plant values remain evaluator-only and are not sent over IPC:
+The new nominal parameter set under `parameters/` uses 700 V nominal / 84 kWh battery assumptions. The legacy powertrain plant retains its 330–380 V / 180 Ah / 65 kW illustrative battery assumptions. These are separate configurations and must not be mixed.
 
-- true battery temperature;
-- internal battery `I^2R` loss bookkeeping;
-- motor/inverter loss bookkeeping.
+## 6. Limitations
 
-This separation is necessary to evaluate an independent observer without allowing it to read the answer from the plant.
+The first EV14 implementation uses fixed suspension hard points, linear wheel-equivalent springs/dampers, simple bump/rebound stops, linear slip stiffness, a friction circle, simplified road grade/bank forces, diagonal sprung-body inertias and no active suspension. It does not yet include tire relaxation, full Fiala/Magic Formula behavior, dynamic suspension kinematics, steering/brake actuator dynamics, high-fidelity battery/e-motor dynamics or trajectory tracking.
 
-## Cross-domain monitor
-
-The integrity module is compiled into and executed inside `vehicle_supervisor`:
-
-- thermal observer: current-driven lumped thermal state with deliberately mismatched parameters;
-- voltage model residual: measured terminal voltage vs OCV/SOC and observer resistance prediction;
-- terminal-power consistency: reported terminal power vs measured `V*I`;
-- electromechanical conversion residual: measured mechanical power vs configured efficiency times terminal power;
-- SOC/current residual: measured SOC change vs coulomb-counted change;
-- sample sequence check: exposes gaps and out-of-order samples.
-
-See `integrity_engine.md` for equations, thresholds, persistence and limitations.
-
-## Host environment
-
-The Windows host provides:
-
-- QNX `qcc` cross-compilation through QNX Local Terminal;
-- MSVC-based portable unit tests through Developer Command Prompt;
-- SSH/SCP deployment to the VMware QNX 8.0 x86_64 target;
-- Python telemetry parsing and plotting.
-
-Host-side tools are development and evaluation utilities. They are not in the QNX control path.
-
-## Timing interpretation
-
-The plant uses a 10 ms logical time increment. It currently executes as fast as synchronous IPC allows. This is not a wall-clock periodic 100 Hz task. VMware timing is not evidence of physical ECU hard-real-time performance.
+It is an engineering simulation prototype, not a production ECU or safety-certified implementation. QNX target build, QNX runtime comparison, model correlation and timing measurements remain external test activities.

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QNX Integrated Vehicle Dynamics & Powertrain — v0.4.3</title>
+<style>
+:root{--bg:#08111f;--panel:#111c2f;--panel2:#142238;--line:#263449;--text:#e8eef7;--muted:#9aabc1;--blue:#60a5fa;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185;--violet:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#07101d,#0b1423 35%,#08111f);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}.shell{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:100vh}aside{position:sticky;top:0;height:100vh;padding:23px 15px;background:#0a1422;border-right:1px solid var(--line)}.brand{font-size:11px;letter-spacing:.14em;color:var(--cyan);font-weight:750;text-transform:uppercase}.brandtitle{font-size:18px;font-weight:750;margin:8px 0 4px;line-height:1.2}.version{color:var(--muted);font-size:12px}.nav{display:grid;gap:6px;margin-top:27px}.nav button{width:100%;text-align:left;background:transparent;color:var(--muted);border:1px solid transparent;padding:10px 11px;border-radius:10px;cursor:pointer;font:inherit}.nav button.active,.nav button:hover{background:var(--panel2);border-color:#314766;color:var(--text)}.nav small{display:block;color:#71849e;font-size:10px;margin-top:2px}.sidefoot{position:absolute;bottom:18px;left:15px;right:15px;color:#71849e;font-size:11px;border-top:1px solid var(--line);padding-top:12px}main{padding:27px clamp(16px,2.7vw,40px) 46px;min-width:0;max-width:1700px;width:100%;margin:0 auto}.topline{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}h1{font-size:clamp(22px,2.8vw,33px);line-height:1.12;margin:7px 0 8px;letter-spacing:-.03em}.sub{color:var(--muted);max-width:850px}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.btn{border:1px solid #385477;background:#142b45;color:#dcecff;border-radius:9px;padding:9px 12px;font-weight:650;font-size:12px;cursor:pointer}.btn:hover{background:#1b3b5f}.btn.secondary{border-color:var(--line);background:#101b2c;color:#c5d3e4}.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.pill{border:1px solid var(--line);background:#101d30;color:#c5d3e4;border-radius:999px;padding:5px 9px;font-size:10px}.pill.good{border-color:#1d6a53;color:#8ce5c0;background:#0d2b27}.pill.warn{border-color:#70571f;color:#f6dfa3;background:#302814}.section{display:none;animation:fade .18s ease}.section.active{display:block}@keyframes fade{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin:21px 0 14px}.kpi,.card{background:linear-gradient(145deg,#111e31,#101a2b);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12)}.kpi{padding:14px 15px;min-height:104px}.kpi .label{font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}.kpi .value{font-size:25px;font-weight:760;margin-top:6px;letter-spacing:-.03em}.kpi .hint{font-size:10px;color:var(--muted);margin-top:3px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{padding:13px 13px 7px;margin:12px 0;min-width:0}.cardhead{padding:3px 4px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.cardhead h2{font-size:14px;margin:0 0 3px}.cardhead p{font-size:10px;color:var(--muted);margin:0}.plot{width:100%;min-width:0;min-height:260px}.note{border:1px solid #6c5522;background:#2c2514;color:#f6dfa3;border-radius:11px;padding:11px 13px;margin:13px 0;font-size:11px}.info{border:1px solid #294364;background:#101f33;color:#c6d9f3;border-radius:11px;padding:11px 13px;margin:13px 0;font-size:11px}.insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.insight{padding:12px;border:1px solid var(--line);background:#0e1a2b;border-radius:11px}.insight strong{display:block;font-size:12px;margin-bottom:4px}.insight span{color:var(--muted);font-size:11px}.tablewrap{overflow:auto;max-height:520px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;white-space:nowrap}th{position:sticky;top:0;background:#132238;color:var(--muted);font-weight:650;z-index:1}td{color:#dbe5f1}.tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;background:#0c3028;color:#8ce5c0;border:1px solid #1d6a53}.tag.warn{background:#302814;color:#f6dfa3;border-color:#6b5420}.tag.bad{background:#3a1822;color:#ffafbb;border-color:#7d3346}.filelabel{font-size:11px;color:var(--muted);max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.empty{padding:28px;border:1px dashed #344760;border-radius:12px;color:var(--muted);text-align:center}.metricline{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:11px;padding:3px 4px 8px}.metricline b{color:var(--text)}.hidden{display:none!important}
+@media(max-width:1050px){.shell{grid-template-columns:190px minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:720px){.shell{display:block}aside{position:relative;height:auto;padding:14px;border-right:0;border-bottom:1px solid var(--line)}.nav{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:15px}.nav button{font-size:11px;padding:8px}.nav small,.sidefoot{display:none}main{padding:18px 12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3,.insights{grid-template-columns:1fr}}
+</style>
+<script src="vendor/plotly.min.js"></script>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand">QNX · Vehicle Systems</div>
+  <div class="brandtitle">Integrated Motion<br>Supervisor</div>
+  <div class="version">Release v0.4.3 · Telemetry schema 1</div>
+  <div class="nav">
+    <button class="active" data-tab="overview">01 · Overview<small>Run health and vehicle response</small></button>
+    <button data-tab="dynamics">02 · Vehicle dynamics<small>Body motion, wheels and tires</small></button>
+    <button data-tab="powertrain">03 · Powertrain<small>Torque, power and brake blend</small></button>
+    <button data-tab="battery">04 · Battery & integrity<small>Pack energy and residuals</small></button>
+    <button data-tab="supervisor">05 · Supervisor<small>Motion verdicts and mode</small></button>
+    <button data-tab="data">06 · Data explorer<small>Signals, schema and raw records</small></button>
+  </div>
+  <div class="sidefoot">File-driven QNX telemetry<br>100 Hz control log · 1 kHz physics</div>
+</aside>
+<main>
+  <div class="topline">
+    <div>
+      <div class="brand">Engineering validation workspace</div>
+      <h1>Vehicle motion & powertrain telemetry</h1>
+      <div class="sub">One integrated run: 14-DOF vehicle plant + 700 V battery + dual-motor AWD limits + brake blending + motion and integrity supervision.</div>
+      <div class="pills"><span class="pill good" id="statusPill">HOST DEMO LOADED</span><span class="pill">QNX x86_64 target capable</span><span class="pill">Offline dashboard</span><span class="pill" id="coveragePill">0.01–3.00 s</span></div>
+    </div>
+    <div class="actions">
+      <label class="btn" for="csvInput">Load QNX CSV</label><input id="csvInput" class="hidden" type="file" accept=".csv,text/csv">
+      <button class="btn secondary" id="resetDemo">Reset demo</button>
+      <button class="btn secondary" id="downloadCsv">Download current CSV</button>
+      <div class="filelabel" id="fileName">Embedded host reference run</div>
+    </div>
+  </div>
+  <div class="info">To load a target run: execute <code>vehicle_motion_system</code> on QNX with stdout redirected to a CSV file, copy it back with <code>tools/fetch_qnx_telemetry.ps1</code>, then select that CSV above. This release uses file-based transfer; it does not open a live TCP/HTTP connection to QNX.</div>
+
+  <section class="section active" id="tab-overview">
+    <div class="kpis">
+      <div class="kpi"><div class="label">Final speed</div><div class="value" id="kpiSpeed">—</div><div class="hint" id="kpiSpeedHint">vehicle CG speed</div></div>
+      <div class="kpi"><div class="label">Battery SOC</div><div class="value" id="kpiSoc">—</div><div class="hint" id="kpiSocHint">initial → final</div></div>
+      <div class="kpi"><div class="label">Pack voltage</div><div class="value" id="kpiVoltage">—</div><div class="hint">Thevenin terminal voltage</div></div>
+      <div class="kpi"><div class="label">Final supervisor mode</div><div class="value" id="kpiMode">—</div><div class="hint" id="kpiModeHint">motion feasibility arbitration</div></div>
+      <div class="kpi"><div class="label">Persistent integrity flags</div><div class="value" id="kpiFaults">—</div><div class="hint" id="kpiFaultsHint">observed in run</div></div>
+    </div>
+    <div class="insights" id="insights"></div>
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Vehicle speed</h2><p>Speed magnitude at sprung-body CG</p></div></div><div id="speedPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Plan-view trajectory</h2><p>Integrated X/Y position, metres</p></div></div><div id="pathPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Battery state of charge</h2><p>120 Ah nominal, 700 V nominal pack</p></div></div><div id="socPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Supervisor state timeline</h2><p>NORMAL / DEGRADED / SAFE</p></div></div><div id="modePlot" class="plot"></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-dynamics">
+    <div class="metricline"><span>Mechanical coordinates: <b>14 DOF</b></span><span>Integrated state: <b>28 first-order values</b></span><span>Physics step: <b>1 ms</b></span></div>
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Body orientation</h2><p>Roll, pitch and yaw angles (degrees)</p></div></div><div id="attitudePlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Body acceleration</h2><p>Longitudinal, lateral and vertical, m/s²</p></div></div><div id="accelPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Four-wheel normal loads</h2><p>Suspension/tire vertical response</p></div></div><div id="wheelLoadPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Tire friction utilisation</h2><p>Per-corner combined-slip utilisation</p></div></div><div id="frictionPlot" class="plot"></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-powertrain">
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Front/rear motor torque</h2><p>Requested versus powertrain-limited shaft torque</p></div></div><div id="torquePlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Motor and battery power</h2><p>Mechanical output and pack terminal power</p></div></div><div id="powerPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Regenerative and friction braking</h2><p>Wheel-side friction brake torque and axle regen</p></div></div><div id="brakePlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Motor speeds</h2><p>Front and rear motor shaft speeds</p></div></div><div id="motorSpeedPlot" class="plot"></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-battery">
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Battery voltage and current</h2><p>Terminal voltage and signed pack current</p></div></div><div id="voltageCurrentPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Battery temperatures</h2><p>Plant state, reported sensor and independent observer</p></div></div><div id="temperaturePlot" class="plot"></div></div>
+    </div>
+    <div class="card"><div class="cardhead"><div><h2>Thermal residual</h2><p>Reported battery temperature − observer estimate · initial threshold ±1 °C</p></div></div><div id="thermalResidualPlot" class="plot"></div></div>
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Voltage-model residual</h2><p>Initial engineering threshold ±5 V</p></div></div><div id="voltageResidualPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Power consistency residual</h2><p>Terminal power − V × I · threshold ±250 W</p></div></div><div id="terminalResidualPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Power conversion residual</h2><p>Pack DC power versus motor/efficiency model · ±2.5 kW</p></div></div><div id="conversionResidualPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>SOC/current residual</h2><p>Coulomb-count consistency · ±0.000005 fraction</p></div></div><div id="socResidualPlot" class="plot"></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-supervisor">
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Motion feasibility verdict</h2><p>ACCEPT = 0 · LIMIT = 1 · REJECT = 2</p></div></div><div id="verdictPlot" class="plot"></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Limit and integrity flags</h2><p>Bit masks rendered as non-zero indicators</p></div></div><div id="flagsPlot" class="plot"></div></div>
+    </div>
+    <div class="card"><div class="cardhead"><div><h2>Supervisor events</h2><p>Intervals where the mode is not NORMAL or an integrity flag is active</p></div></div><div class="tablewrap"><table><thead><tr><th>Time (s)</th><th>Mode</th><th>Motion verdict</th><th>Motion flags</th><th>Powertrain flags</th><th>Integrity flags</th><th>Speed (km/h)</th></tr></thead><tbody id="eventRows"></tbody></table></div></div>
+  </section>
+
+  <section class="section" id="tab-data">
+    <div class="grid2">
+      <div class="card"><div class="cardhead"><div><h2>Run metadata</h2><p>Imported file coverage and schema validation</p></div></div><div class="tablewrap"><table><tbody id="metadataRows"></tbody></table></div></div>
+      <div class="card"><div class="cardhead"><div><h2>Signal contract</h2><p>CSV signal families carried from QNX</p></div></div><div class="tablewrap"><table><tbody>
+        <tr><th>Vehicle state</th><td>Position, body velocity, acceleration, Euler angles and angular rates</td></tr>
+        <tr><th>Suspension/tires</th><td>Four normal loads and four friction-utilisation signals</td></tr>
+        <tr><th>Powertrain</th><td>Front/rear requested and applied shaft torques, speeds and powers</td></tr>
+        <tr><th>Battery</th><td>SOC, OCV, terminal voltage/current/power, I²R loss and temperature</td></tr>
+        <tr><th>Supervision</th><td>Motion verdict/mode, limit flags, five integrity residuals and persistent flags</td></tr>
+        <tr><th>Actuators</th><td>Steering target/actual and four friction-brake torque outputs</td></tr>
+      </tbody></table></div></div>
+    </div>
+    <div class="card"><div class="cardhead"><div><h2>Latest telemetry records</h2><p>Last 100 rows of the imported data</p></div></div><div class="tablewrap"><table><thead id="rawHead"></thead><tbody id="rawRows"></tbody></table></div></div>
+  </section>
+  <div id="loadError" class="note hidden"></div>
+</main>
+</div>
+<script>
+const DEMO_CSV = __DEMO_CSV_JSON__;
+const EXPECTED = ['schema_version','time_s','sequence','speed_mps','roll_deg','pitch_deg','yaw_deg','battery_soc_pct','battery_voltage_V','motion_mode','integrity_flags'];
+let rows=[]; let currentCsv=DEMO_CSV; let sourceName='Embedded host reference run';
+const $=id=>document.getElementById(id);
+const colors={blue:'#60a5fa',cyan:'#22d3ee',green:'#34d399',amber:'#fbbf24',red:'#fb7185',violet:'#a78bfa',muted:'#9aabc1'};
+function parseCSV(text){
+  const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/); if(lines.length<2)throw new Error('CSV must contain a header and at least one data row.');
+  const headers=lines[0].split(',').map(x=>x.trim()); const missing=EXPECTED.filter(x=>!headers.includes(x));
+  if(missing.length)throw new Error('This does not look like a v0.4.3 telemetry file. Missing: '+missing.join(', '));
+  const data=[]; for(let i=1;i<lines.length;i++){if(!lines[i].trim())continue;const values=lines[i].split(',');if(values.length!==headers.length)throw new Error(`CSV row ${i+1} has ${values.length} fields; expected ${headers.length}.`);const o={};headers.forEach((h,j)=>{const v=values[j].trim();if(['motion_mode'].includes(h)||h.endsWith('_flags'))o[h]=v;else {const n=Number(v);o[h]=Number.isFinite(n)?n:v;}});data.push(o);}
+  if(!data.length)throw new Error('No telemetry data rows found.');
+  for(let i=1;i<data.length;i++){if(!(data[i].time_s>data[i-1].time_s))throw new Error('Time must increase strictly at row '+(i+2)+'.');if(data[i].sequence!==data[i-1].sequence+1)throw new Error('Sequence gap at row '+(i+2)+'.');}
+  return {headers,data};
+}
+function num(r,k){const v=Number(r[k]);return Number.isFinite(v)?v:0;}
+function flag(r,k){const v=r[k];return typeof v==='string'&&v.startsWith('0x')?parseInt(v,16):Number(v)||0;}
+function modeY(m){return m==='NORMAL'?0:m==='DEGRADED'?1:2;}
+function verdictName(v){return v===0?'ACCEPT':v===1?'LIMIT':'REJECT';}
+function baseLayout(title,xTitle,yTitle,height=290){return {title:{text:title,font:{size:13,color:'#e8eef7'},x:.02,xanchor:'left'},height,margin:{l:55,r:20,t:47,b:45},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#cbd5e1',size:10},hovermode:'x unified',legend:{orientation:'h',y:-.22,font:{size:10}},xaxis:{title:xTitle,gridcolor:'#263449',zerolinecolor:'#263449'},yaxis:{title:yTitle,gridcolor:'#263449',zerolinecolor:'#263449'}};}
+function line(name,key,color,unit=''){return {x:rows.map(r=>num(r,'time_s')),y:rows.map(r=>num(r,key)),name,line:{color,width:2},type:'scatter',mode:'lines',hovertemplate:`%{y:.4g} ${unit}<extra>${name}</extra>`};}
+function react(id,traces,layout){Plotly.react(id,traces,layout,{responsive:true,displaylogo:false,scrollZoom:true});}
+function standard(id,traces,title,y,opts={}){const l=baseLayout(title,'Time (s)',y,opts.height||290);if(opts.range)l.yaxis.range=opts.range;if(opts.tickvals){l.yaxis.tickvals=opts.tickvals;l.yaxis.ticktext=opts.ticktext;}if(opts.shapes)l.shapes=opts.shapes;react(id,traces,l);}
+function thresholdShapes(limit){return [{type:'line',xref:'paper',x0:0,x1:1,y0:limit,y1:limit,line:{color:colors.red,dash:'dot',width:1}},{type:'line',xref:'paper',x0:0,x1:1,y0:-limit,y1:-limit,line:{color:colors.red,dash:'dot',width:1}}];}
+function updateKPIs(){const first=rows[0],last=rows[rows.length-1],maxSpeed=Math.max(...rows.map(r=>num(r,'speed_mps')))*3.6;const integrity=rows.filter(r=>flag(r,'integrity_flags')||flag(r,'persistent_integrity_flags')).length;const modes={NORMAL:0,DEGRADED:0,SAFE:0};rows.forEach(r=>modes[r.motion_mode]=(modes[r.motion_mode]||0)+1);$('kpiSpeed').textContent=(num(last,'speed_mps')*3.6).toFixed(1)+' km/h';$('kpiSpeedHint').textContent='peak '+maxSpeed.toFixed(1)+' km/h';$('kpiSoc').textContent=num(last,'battery_soc_pct').toFixed(2)+'%';$('kpiSocHint').textContent=num(first,'battery_soc_pct').toFixed(2)+'% start';$('kpiVoltage').textContent=num(last,'battery_voltage_V').toFixed(1)+' V';$('kpiMode').textContent=last.motion_mode;$('kpiModeHint').textContent=`NORMAL ${modes.NORMAL||0} · DEGRADED ${modes.DEGRADED||0} · SAFE ${modes.SAFE||0}`;$('kpiFaults').textContent=String(integrity);$('kpiFaultsHint').textContent=integrity?'rows with active integrity flags':'no active integrity flags';
+  $('insights').innerHTML='';const ideas=[['Run interval',`${num(first,'time_s').toFixed(2)}–${num(last,'time_s').toFixed(2)} s · ${rows.length.toLocaleString()} rows`],['Motion gate',`${rows.filter(r=>num(r,'motion_verdict')===0).length} ACCEPT · ${rows.filter(r=>num(r,'motion_verdict')===1).length} LIMIT · ${rows.filter(r=>num(r,'motion_verdict')===2).length} REJECT`],['Integrity',integrity===0?'No active flags in imported capture':`${integrity} rows contain active integrity flags`]];ideas.forEach(([a,b])=>{const d=document.createElement('div');d.className='insight';d.innerHTML=`<strong>${a}</strong><span>${b}</span>`;$('insights').appendChild(d);});
+  $('coveragePill').textContent=`${num(first,'time_s').toFixed(2)}–${num(last,'time_s').toFixed(2)} s · ${rows.length} rows`;
+}
+function renderCharts(){
+  standard('speedPlot',[line('Vehicle speed','speed_mps',colors.blue,'m/s')],'Vehicle speed','m/s');
+  react('pathPlot',[{x:rows.map(r=>num(r,'x_m')),y:rows.map(r=>num(r,'y_m')),type:'scatter',mode:'lines',name:'CG path',line:{color:colors.cyan,width:2},hovertemplate:'X %{x:.2f} m<br>Y %{y:.2f} m<extra></extra>'}],{...baseLayout('Plan-view path','X (m)','Y (m)'),yaxis:{...baseLayout('','','').yaxis,scaleanchor:'x',scaleratio:1}});
+  standard('socPlot',[line('SOC','battery_soc_pct',colors.green,'%')],'Battery state of charge','%');
+  standard('modePlot',[{x:rows.map(r=>num(r,'time_s')),y:rows.map(r=>modeY(r.motion_mode)),type:'scatter',mode:'markers+lines',name:'Mode',line:{color:colors.violet,width:1},marker:{size:4,color:rows.map(r=>r.motion_mode==='NORMAL'?colors.green:r.motion_mode==='DEGRADED'?colors.amber:colors.red)}}],'Supervisor mode','Mode',{tickvals:[0,1,2],ticktext:['NORMAL','DEGRADED','SAFE'],range:[-.3,2.3]});
+  standard('attitudePlot',[line('Roll','roll_deg',colors.blue,'°'),line('Pitch','pitch_deg',colors.amber,'°'),line('Yaw','yaw_deg',colors.violet,'°')],'Body orientation','degrees');
+  standard('accelPlot',[line('Longitudinal','ax_mps2',colors.blue,'m/s²'),line('Lateral','ay_mps2',colors.cyan,'m/s²'),line('Vertical','az_mps2',colors.violet,'m/s²')],'Body acceleration','m/s²');
+  standard('wheelLoadPlot',[line('FL','FL_Fz_N',colors.blue,'N'),line('FR','FR_Fz_N',colors.cyan,'N'),line('RL','RL_Fz_N',colors.violet,'N'),line('RR','RR_Fz_N',colors.green,'N')],'Four-wheel normal loads','N');
+  standard('frictionPlot',[line('FL','FL_friction_util',colors.blue,''),line('FR','FR_friction_util',colors.cyan,''),line('RL','RL_friction_util',colors.violet,''),line('RR','RR_friction_util',colors.green,'')],'Tire friction utilisation','fraction',{shapes:[{type:'line',xref:'paper',x0:0,x1:1,y0:1,y1:1,line:{color:colors.red,dash:'dot',width:1}}]});
+  standard('torquePlot',[line('Front requested','requested_front_motor_torque_Nm',colors.blue,'Nm'),line('Front applied','applied_front_motor_torque_Nm',colors.cyan,'Nm'),line('Rear requested','requested_rear_motor_torque_Nm',colors.violet,'Nm'),line('Rear applied','applied_rear_motor_torque_Nm',colors.green,'Nm')],'Motor torque arbitration','Nm');
+  standard('powerPlot',[line('Pack terminal','battery_terminal_power_W',colors.amber,'W'),{x:rows.map(r=>num(r,'time_s')),y:rows.map(r=>num(r,'front_motor_mechanical_power_W')+num(r,'rear_motor_mechanical_power_W')),name:'Total motor mechanical',type:'scatter',mode:'lines',line:{color:colors.cyan,width:2}}],'Electrical and mechanical power','W');
+  standard('brakePlot',[line('FL friction brake','FL_brake_torque_Nm',colors.blue,'Nm'),line('FR friction brake','FR_brake_torque_Nm',colors.cyan,'Nm'),line('RL friction brake','RL_brake_torque_Nm',colors.violet,'Nm'),line('RR friction brake','RR_brake_torque_Nm',colors.green,'Nm'),line('Regen wheel torque','actual_regen_wheel_torque_Nm',colors.amber,'Nm')],'Regenerative/friction brake blending','Nm');
+  standard('motorSpeedPlot',[line('Front motor','front_motor_speed_radps',colors.blue,'rad/s'),line('Rear motor','rear_motor_speed_radps',colors.cyan,'rad/s')],'Motor shaft speeds','rad/s');
+  standard('voltageCurrentPlot',[line('Terminal voltage','battery_voltage_V',colors.blue,'V'),line('Pack current','battery_current_A',colors.amber,'A')],'Battery terminal signals','V / A');
+  standard('temperaturePlot',[line('Plant temperature','battery_temp_true_C',colors.amber,'°C'),line('Reported sensor','battery_temp_reported_C',colors.blue,'°C'),line('Observer estimate','observer_temp_C',colors.green,'°C')],'Battery thermal observer comparison','°C');
+  standard('thermalResidualPlot',[line('Thermal residual','thermal_residual_C',colors.amber,'°C')],'Thermal residual','°C',{shapes:thresholdShapes(1)});
+  standard('voltageResidualPlot',[line('Voltage residual','voltage_residual_V',colors.blue,'V')],'Voltage-model residual','V',{shapes:thresholdShapes(5)});
+  standard('terminalResidualPlot',[line('Terminal power residual','terminal_power_residual_W',colors.cyan,'W')],'Terminal-power residual','W',{shapes:thresholdShapes(250)});
+  standard('conversionResidualPlot',[line('Power conversion residual','conversion_residual_W',colors.violet,'W')],'Power-conversion residual','W',{shapes:thresholdShapes(2500)});
+  standard('socResidualPlot',[line('SOC/current residual','soc_current_residual',colors.green,'fraction')],'SOC/current residual','fraction',{shapes:thresholdShapes(0.000005)});
+  standard('verdictPlot',[{x:rows.map(r=>num(r,'time_s')),y:rows.map(r=>num(r,'motion_verdict')),type:'scatter',mode:'markers',name:'Motion verdict',marker:{size:5,color:rows.map(r=>num(r,'motion_verdict')===0?colors.green:num(r,'motion_verdict')===1?colors.amber:colors.red)}}],'Motion feasibility verdict','Verdict',{tickvals:[0,1,2],ticktext:['ACCEPT','LIMIT','REJECT'],range:[-.3,2.3]});
+  standard('flagsPlot',[{x:rows.map(r=>num(r,'time_s')),y:rows.map(r=>flag(r,'powertrain_limit_flags')?1:0),type:'scatter',mode:'markers',name:'Powertrain limit active',marker:{size:5,color:colors.amber}},{x:rows.map(r=>num(r,'time_s')),y:rows.map(r=>(flag(r,'integrity_flags')||flag(r,'persistent_integrity_flags'))?2:0),type:'scatter',mode:'markers',name:'Integrity flag active',marker:{size:6,color:colors.red}}],'Limit and integrity indicators','Active',{tickvals:[0,1,2],ticktext:['None','Powertrain','Integrity'],range:[-.3,2.3]});
+}
+function renderTables(headers){
+  const first=rows[0],last=rows[rows.length-1];const meta=[['Source',sourceName],['Schema version',String(last.schema_version)],['Records',rows.length.toLocaleString()],['Time coverage',`${num(first,'time_s').toFixed(3)}–${num(last,'time_s').toFixed(3)} s`],['Control rate',rows.length>1?`${(1/(num(rows[1],'time_s')-num(rows[0],'time_s'))).toFixed(1)} Hz`:'—'],['Initial speed',`${(num(first,'speed_mps')*3.6).toFixed(2)} km/h`],['Final speed',`${(num(last,'speed_mps')*3.6).toFixed(2)} km/h`],['Initial SOC',`${num(first,'battery_soc_pct').toFixed(3)}%`],['Final SOC',`${num(last,'battery_soc_pct').toFixed(3)}%`],['Final mode',last.motion_mode],['Final integrity flags',last.persistent_integrity_flags]];$('metadataRows').innerHTML=meta.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('');
+  const events=rows.filter(r=>r.motion_mode!=='NORMAL'||flag(r,'integrity_flags')||flag(r,'powertrain_limit_flags')||num(r,'motion_verdict')!==0).filter((r,i)=>i%Math.max(1,Math.floor(rows.length/80))===0).slice(-100);
+  $('eventRows').innerHTML=events.length?events.map(r=>`<tr><td>${num(r,'time_s').toFixed(3)}</td><td>${r.motion_mode}</td><td>${verdictName(num(r,'motion_verdict'))}</td><td>${r.motion_flags}</td><td>${r.powertrain_limit_flags}</td><td>${r.integrity_flags}</td><td>${(num(r,'speed_mps')*3.6).toFixed(1)}</td></tr>`).join(''):'<tr><td colspan="7">No non-normal events or active flags in this capture.</td></tr>';
+  const displayHeaders=['time_s','speed_mps','roll_deg','pitch_deg','yaw_rate_degps','FL_Fz_N','FR_Fz_N','RL_Fz_N','RR_Fz_N','applied_front_motor_torque_Nm','applied_rear_motor_torque_Nm','battery_soc_pct','battery_voltage_V','battery_current_A','battery_terminal_power_W','motion_mode','integrity_flags'];
+  $('rawHead').innerHTML='<tr>'+displayHeaders.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+  $('rawRows').innerHTML=rows.slice(-100).reverse().map(r=>'<tr>'+displayHeaders.map(h=>`<td>${typeof r[h]==='number'?r[h].toPrecision(6):r[h]}</td>`).join('')+'</tr>').join('');
+}
+function renderAll(headers){updateKPIs();renderCharts();renderTables(headers);$('loadError').classList.add('hidden');}
+function loadText(text,name){const parsed=parseCSV(text);rows=parsed.data;currentCsv=text;sourceName=name;$('fileName').textContent=name;$('statusPill').textContent=name.toLowerCase().includes('qnx')?'QNX CSV IMPORTED':'CSV LOADED';$('statusPill').className='pill good';renderAll(parsed.headers);}
+$('csvInput').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{loadText(String(reader.result),file.name);}catch(err){$('loadError').textContent=err.message;$('loadError').classList.remove('hidden');}};reader.onerror=()=>{$('loadError').textContent='Unable to read selected file.';$('loadError').classList.remove('hidden');};reader.readAsText(file);});
+document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id==='tab-'+btn.dataset.tab));setTimeout(()=>{document.querySelectorAll('.section.active .plot').forEach(el=>{if(el.data)Plotly.Plots.resize(el);});},40);}));
+$('resetDemo').addEventListener('click',()=>{try{loadText(DEMO_CSV,'Embedded host reference run');$('statusPill').textContent='HOST DEMO LOADED';}catch(e){alert(e.message);}});
+$('downloadCsv').addEventListener('click',()=>{const blob=new Blob([currentCsv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='vehicle_motion_v043_telemetry.csv';a.click();URL.revokeObjectURL(url);});
+try{loadText(DEMO_CSV,'Embedded host reference run');$('statusPill').textContent='HOST DEMO LOADED';}catch(e){$('loadError').textContent=e.message;$('loadError').classList.remove('hidden');}
+</script>
+</body></html>

@@ -1,71 +1,73 @@
-# Person A handoff — v0.4.1 design baseline
+# Person A Handoff — v0.4.3 Integrated Vehicle Motion
 
-## What this package is
+## Release position
 
-This package preserves the v0.4.0 QNX/C implementation and adds the vehicle-motion
-requirements and interface design baseline. **v0.4.1 is a documentation/design
-increment only.** The current executable source and QNX IPC protocol remain at
-v0.4.0 / protocol v3.
+v0.4.3 combines the 14-DOF vehicle plant, EV14-matched 700 V battery and dual-motor AWD powertrain, actuator shaping, motion feasibility and an independent EV14 battery integrity observer into one integrated executable: `vehicle_motion_system`.
 
-The full requirements and interface document is:
+The host regression contains 141 assertions across six test suites and currently passes. A four-case host manoeuvre matrix (nominal steering/acceleration, straight acceleration, regenerative braking and low-friction turning) is also generated and validated. The brake case slows from 80 to 12.04 km/h with SOC rising to 80.033%; the low-μ turn correctly produces `DEGRADED`/`LIMIT` without battery-integrity flags. The host reference simulation produces 300 rows over 3 s at 100 Hz while integrating the vehicle model at 1 kHz. A parameter consistency check confirms 47 selected C defaults against the EV14 JSON register. The integrated QNX build/runtime still needs to be performed on the user's QNX SDP 8.0 target.
 
-`docs/vehicle_motion_srs_v0.1.docx`
+## Important parameter separation
 
-A short navigation summary is:
+- New integrated EV14 path: 700 V nominal, 120 Ah, 84 kWh-class, 250 kW discharge / 140 kW charge, front/rear motors 90/135 kW and 200/280 Nm.
+- Legacy v0.4 EVPS path: original 330–380 V, 180 Ah, 65 kW illustrative battery. Left unchanged for regression continuity.
+- Do not use the legacy EVPS powertrain process as the battery controller for the EV14 plant.
 
-`docs/vehicle_motion_design_baseline_v0.1.md`
+## Build/test
 
-## Selected design
+Windows host regression in VS 2026 Developer Command Prompt:
 
-- 7-DOF planar vehicle model: longitudinal velocity, lateral velocity, yaw rate,
-  and four wheel rotational speeds.
-- Dual-motor front/rear AWD: one motor per axle, each through a fixed reduction
-  and open differential.
-- Four individual friction-brake actuators.
-- Steering-wheel angle as the initial driver steering command. Steering torque
-  and EPS/column dynamics are deferred.
-- TC, yaw reference, brake-based AYC, front/rear axle torque distribution,
-  regenerative braking, friction-brake blending and a common deterministic
-  actuator allocator.
+```powershell
+.\build_host_tests.cmd
+```
 
-**Hardware/control boundary:** two axle motors plus open differentials provide
-front/rear torque distribution, not independently commanded left/right electric
-wheel torque. Initial yaw-moment intervention is brake-based. Four-motor or active-
-differential electric torque vectoring is outside this baseline.
+GCC/Clang host route:
 
-## Version and compatibility
+```bash
+./build_host_tests.sh
+```
 
-- Current runnable code: v0.4.0 behavior.
-- Current `EVPS_PROTOCOL_VERSION`: 3.
-- Proposed future interface: protocol v4, design only.
-- Do not mix v3 and future v4 executables. Migrate and rebuild all three QNX
-  applications together when protocol v4 is implemented.
-- Preserve the validated v0.4.0 commit (`28e34ed` in the Person A branch).
-- Begin implementation from a separate feature branch after the design/open
-  decisions are reviewed and the interface contract is frozen.
+QNX build in QNX Local Terminal:
 
-## What is not implemented by this package
+```cmd
+build.cmd
+```
 
-The 7-DOF vehicle plant, dual motor, four wheel-level dynamics, steering model,
-TC, AYC, axle torque distribution, regenerative braking, friction-brake blending,
-and protocol-v4 structures are not in the current C runtime. This package does
-not claim these features have been built or tested.
+Integrated target executable: `build\vehicle_motion_system`.
 
-## Existing v0.4.0 validation evidence
+## QNX target run
 
-The v0.4.0 C implementation previously passed 21 physical-model and 16
-integrity-engine host tests on the developer machine, built with QNX SDP 8.0
-for x86_64, and completed 100-cycle and 10,000-cycle nominal runs on the QNX
-VMware target. These results validate only the existing v0.4.0 scope, not the
-new vehicle-motion requirements.
+```powershell
+scp -o MACs=hmac-sha2-256 .\build\vehicle_motion_system "qnxuser@192.168.12.128:/data/home/qnxuser/"
+ssh -m hmac-sha2-256 qnxuser@192.168.12.128
+```
 
-## Person A next actions
+On QNX:
 
-1. Review the SRS and the dual-motor/open-differential control boundary.
-2. Close geometry, motor maps, charge acceptance, tires, steering, brake and
-   control calibration decisions listed in the document.
-3. Freeze coordinate frames, signs, units, parameter file and protocol-v4 C
-   layouts before coding.
-4. Implement the 7-DOF plant in a separate branch, with unit tests and open-loop
-   manoeuvre tests before adding TC/AYC.
-5. Keep Windows offline analysis and tests outside the QNX runtime control path.
+```sh
+cd /data/home/qnxuser
+chmod 755 vehicle_motion_system
+./vehicle_motion_system 10 40 2 0.35 0 0.95 > vehicle_motion_v043.csv
+wc -l vehicle_motion_v043.csv
+tail -n 2 vehicle_motion_v043.csv
+```
+
+The program writes telemetry to stdout and a concise run summary to stderr. The 10 s run should produce 1 header plus 1,000 data records.
+
+## Dashboard telemetry workflow
+
+1. Run the integrated executable on QNX and create `vehicle_motion_v043.csv`.
+2. From the extracted Windows project folder, run `tools\fetch_qnx_telemetry.ps1` in PowerShell.
+3. Open `dashboard\QNX_v0.4.3_Integrated_Dashboard.html` in Edge/Chrome.
+4. Click **Load QNX CSV** and select `results\raw\qnx_vehicle_motion_v043.csv`.
+
+Dashboard is offline and file-based; it is not a live socket connection.
+
+## Before v0.5
+
+- Confirm v0.4.3 QNX build and target execution.
+- Run nominal, acceleration, braking/regen, steering and low-μ cases.
+- Validate schema on QNX CSV and compare host/QNX output.
+- Review supervisor modes, limits and integrity residuals.
+- Resolve any numerical or physical-model issues and update the test report.
+
+No QNX v0.4.3 test, host/QNX equivalence, hard real-time performance or vehicle validation should be claimed until those checks have actually passed.

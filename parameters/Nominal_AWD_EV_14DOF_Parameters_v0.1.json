@@ -1,0 +1,2060 @@
+{
+  "model_name": "Nominal mid-size 800-V dual-motor AWD EV sedan",
+  "model_version": "parameter-baseline-v0.1",
+  "model_dof": 14,
+  "coordinate_convention": {
+    "body_origin": "sprung-mass centre of gravity",
+    "x_axis": "forward",
+    "y_axis": "left",
+    "z_axis": "up",
+    "positive_roll": "right-hand rotation about +x",
+    "positive_pitch": "right-hand rotation about +y",
+    "positive_yaw": "right-hand rotation about +z",
+    "geometry_cg_datum": "front axle centreline; x_CG reported rearward from front axle in vehicle datum",
+    "note": "Freeze all signs in the interface specification before implementing C code."
+  },
+  "groups": {
+    "Vehicle definition": [
+      {
+        "group": "Vehicle definition",
+        "parameter": "Reference class",
+        "symbol": "vehicle_class",
+        "value": "Mid-size AWD electric fastback sedan",
+        "unit": "-",
+        "classification": "Reference class",
+        "engineering_note": "Packaging/weight anchor is a contemporary mid-size EV sedan; not an OEM-specific replica."
+      },
+      {
+        "group": "Vehicle definition",
+        "parameter": "Nominal curb mass",
+        "symbol": "m_curb",
+        "value": 1925,
+        "unit": "kg",
+        "classification": "Public reference anchor",
+        "engineering_note": "Lower end of Hyundai IONIQ 6 published curb-mass range; selected to anchor the simulation class."
+      },
+      {
+        "group": "Vehicle definition",
+        "parameter": "Driver/test payload",
+        "symbol": "m_payload",
+        "value": 75,
+        "unit": "kg",
+        "classification": "Engineering assumption",
+        "engineering_note": "One driver plus instrumentation allowance."
+      },
+      {
+        "group": "Vehicle definition",
+        "parameter": "Total simulation mass",
+        "symbol": "m_total",
+        "value": 2000,
+        "unit": "kg",
+        "classification": "Derived",
+        "engineering_note": "m_curb + m_payload; used for static axle loads and vehicle-level dynamics."
+      },
+      {
+        "group": "Vehicle definition",
+        "parameter": "Sprung mass",
+        "symbol": "m_s",
+        "value": 1812,
+        "unit": "kg",
+        "classification": "Derived",
+        "engineering_note": "Total mass minus four unsprung corner masses."
+      },
+      {
+        "group": "Vehicle definition",
+        "parameter": "Total unsprung mass",
+        "symbol": "m_u_total",
+        "value": 188,
+        "unit": "kg",
+        "classification": "Engineering assumption",
+        "engineering_note": "46+46+48+48 kg across the four corners."
+      },
+      {
+        "group": "Vehicle definition",
+        "parameter": "Gravity",
+        "symbol": "g",
+        "value": 9.81,
+        "unit": "m/s^2",
+        "classification": "Standard constant",
+        "engineering_note": "Use consistently in all gravity and load calculations."
+      }
+    ],
+    "Geometry and CG": [
+      {
+        "group": "Geometry and CG",
+        "parameter": "Overall length",
+        "symbol": "L_overall",
+        "value": 4.925,
+        "unit": "m",
+        "classification": "Public reference anchor",
+        "engineering_note": "Hyundai IONIQ 6 technical data."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Overall body width",
+        "symbol": "W_overall",
+        "value": 1.88,
+        "unit": "m",
+        "classification": "Public reference anchor",
+        "engineering_note": "Hyundai IONIQ 6 technical data; excludes mirrors as published body width."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Overall height",
+        "symbol": "H_overall",
+        "value": 1.495,
+        "unit": "m",
+        "classification": "Public reference anchor",
+        "engineering_note": "Hyundai IONIQ 6 technical data."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Wheelbase",
+        "symbol": "L",
+        "value": 2.95,
+        "unit": "m",
+        "classification": "Public reference anchor",
+        "engineering_note": "Hyundai IONIQ 6 technical data."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Front track",
+        "symbol": "t_f",
+        "value": 1.62,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Chosen around the 1.586 m class reference in German vehicle-field data; exact production track is not used."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Rear track",
+        "symbol": "t_r",
+        "value": 1.61,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Slightly narrower than front; tune with selected wheel/suspension geometry."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Static front axle load fraction",
+        "symbol": "lambda_f",
+        "value": 0.505,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Near-even AWD EV load distribution; 50.5% front / 49.5% rear."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Static rear axle load fraction",
+        "symbol": "lambda_r",
+        "value": 0.495,
+        "unit": "-",
+        "classification": "Derived",
+        "engineering_note": "1 - lambda_f."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Total CG to front axle distance (a)",
+        "symbol": "a_total",
+        "value": 1.46025,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "a = L*(1-lambda_f); distance from total CG to front axle."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Total CG to rear axle distance (b)",
+        "symbol": "b_total",
+        "value": 1.48975,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "b = L*lambda_f; distance from total CG to rear axle."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Total CG x from front axle midpoint",
+        "symbol": "x_CG_total",
+        "value": 1.46025,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Datum: front axle centreline x=0, x positive rearwards."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Total CG lateral offset",
+        "symbol": "y_CG_total",
+        "value": 0.0,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Symmetric vehicle; CG on longitudinal centreline."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Total CG height above ground",
+        "symbol": "z_CG_total",
+        "value": 0.53,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Within reported passenger-car CG-height ranges; low-floor EV assumption."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Sprung body CG x from front axle",
+        "symbol": "x_CG_sprung",
+        "value": 1.4554635762,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Calculated to preserve total longitudinal CG after placing front/rear unsprung masses at their respective axles."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Sprung body CG height above ground",
+        "symbol": "z_CG_sprung",
+        "value": 0.5538631347,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Calculated from total CG height and assumed unsprung CG height of 0.30 m."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Sprung CG to front axle distance",
+        "symbol": "a_sprung",
+        "value": 1.4554635762,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Distance from sprung mass CG to front axle; body-frame front axle x is +a_sprung."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Sprung CG to rear axle distance",
+        "symbol": "b_sprung",
+        "value": 1.4945364238,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Distance from sprung mass CG to rear axle; body-frame rear axle x is -b_sprung."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Unsprung CG height",
+        "symbol": "z_CG_unsprung",
+        "value": 0.3,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Representative wheel/hub/brake/knuckle aggregate CG height."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Front left wheel y coordinate",
+        "symbol": "y_FL",
+        "value": 0.81,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Half front track; y positive left."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Front right wheel y coordinate",
+        "symbol": "y_FR",
+        "value": -0.81,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Half front track; y positive left."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Rear left wheel y coordinate",
+        "symbol": "y_RL",
+        "value": 0.805,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Half rear track; y positive left."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Rear right wheel y coordinate",
+        "symbol": "y_RR",
+        "value": -0.805,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Half rear track; y positive left."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Front axle x in sprung-CG body frame",
+        "symbol": "x_front_axle",
+        "value": 1.4554635762,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Body x positive forward; sprung CG is origin."
+      },
+      {
+        "group": "Geometry and CG",
+        "parameter": "Rear axle x in sprung-CG body frame",
+        "symbol": "x_rear_axle",
+        "value": -1.4945364238,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "Body x positive forward; sprung CG is origin."
+      }
+    ],
+    "Mass and inertia": [
+      {
+        "group": "Mass and inertia",
+        "parameter": "Unsprung mass front-left",
+        "symbol": "m_u_FL",
+        "value": 46,
+        "unit": "kg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Includes wheel/tire, brake, hub/knuckle and associated unsprung hardware."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Unsprung mass front-right",
+        "symbol": "m_u_FR",
+        "value": 46,
+        "unit": "kg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Symmetric with front-left."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Unsprung mass rear-left",
+        "symbol": "m_u_RL",
+        "value": 48,
+        "unit": "kg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Slightly higher rear corner assembly mass."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Unsprung mass rear-right",
+        "symbol": "m_u_RR",
+        "value": 48,
+        "unit": "kg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Symmetric with rear-left."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Sprung-body roll inertia about x",
+        "symbol": "Ixx_s",
+        "value": 680,
+        "unit": "kg*m^2",
+        "classification": "Scaled research-based assumption",
+        "engineering_note": "Scaled from published full-vehicle EV/large passenger-car sprung-body inertia data to 1812 kg sprung mass."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Sprung-body pitch inertia about y",
+        "symbol": "Iyy_s",
+        "value": 3000,
+        "unit": "kg*m^2",
+        "classification": "Scaled research-based assumption",
+        "engineering_note": "Scaled from published full-vehicle EV/large passenger-car sprung-body inertia data."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Sprung-body yaw inertia about z",
+        "symbol": "Izz_s",
+        "value": 3315,
+        "unit": "kg*m^2",
+        "classification": "Scaled research-based assumption",
+        "engineering_note": "Scaled from published full-vehicle EV/large passenger-car sprung-body inertia data."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Sprung-body product inertia Ixy",
+        "symbol": "Ixy_s",
+        "value": 0,
+        "unit": "kg*m^2",
+        "classification": "Symmetry assumption",
+        "engineering_note": "Set to zero in nominal symmetric parameterisation; revise if CAD shows significant product of inertia."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Sprung-body product inertia Ixz",
+        "symbol": "Ixz_s",
+        "value": 0,
+        "unit": "kg*m^2",
+        "classification": "Symmetry assumption",
+        "engineering_note": "Set to zero initially; not a measured value."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Sprung-body product inertia Iyz",
+        "symbol": "Iyz_s",
+        "value": 0,
+        "unit": "kg*m^2",
+        "classification": "Symmetry assumption",
+        "engineering_note": "Set to zero initially; not a measured value."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Wheel rotational inertia FL",
+        "symbol": "Jw_FL",
+        "value": 1.6,
+        "unit": "kg*m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Effective wheel/tire/brake rotating inertia; validate from component CAD or coast-down tests."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Wheel rotational inertia FR",
+        "symbol": "Jw_FR",
+        "value": 1.6,
+        "unit": "kg*m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Same nominal as FL."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Wheel rotational inertia RL",
+        "symbol": "Jw_RL",
+        "value": 1.6,
+        "unit": "kg*m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Same nominal pending rear wheel/brake data."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Wheel rotational inertia RR",
+        "symbol": "Jw_RR",
+        "value": 1.6,
+        "unit": "kg*m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Same nominal as RL."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Front motor rotor inertia",
+        "symbol": "Jm_f",
+        "value": 0.045,
+        "unit": "kg*m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Motor-shaft side inertia; do not combine with wheel inertia without gear-ratio reflection."
+      },
+      {
+        "group": "Mass and inertia",
+        "parameter": "Rear motor rotor inertia",
+        "symbol": "Jm_r",
+        "value": 0.055,
+        "unit": "kg*m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Motor-shaft side inertia."
+      }
+    ],
+    "Suspension": [
+      {
+        "group": "Suspension",
+        "parameter": "FL wheel rate",
+        "symbol": "k_w_FL",
+        "value": 35000,
+        "unit": "N/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FL wheel-equivalent damping",
+        "symbol": "c_w_FL",
+        "value": 2800,
+        "unit": "N*s/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Linearised nominal low-speed damping; implement separate compression/rebound maps later."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FL motion ratio (spring/wheel travel)",
+        "symbol": "MR_FL",
+        "value": 0.92,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Wheel rate = spring rate * motion_ratio^2."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FL physical spring rate",
+        "symbol": "k_spring_FL",
+        "value": 41351.6,
+        "unit": "N/m",
+        "classification": "Derived",
+        "engineering_note": "Derived from wheel rate and motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FL physical damper coefficient",
+        "symbol": "c_damper_FL",
+        "value": 3308.1,
+        "unit": "N*s/m",
+        "classification": "Derived",
+        "engineering_note": "Assumes damper motion ratio equals spring motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FR wheel rate",
+        "symbol": "k_w_FR",
+        "value": 35000,
+        "unit": "N/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FR wheel-equivalent damping",
+        "symbol": "c_w_FR",
+        "value": 2800,
+        "unit": "N*s/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Linearised nominal low-speed damping; implement separate compression/rebound maps later."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FR motion ratio (spring/wheel travel)",
+        "symbol": "MR_FR",
+        "value": 0.92,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Wheel rate = spring rate * motion_ratio^2."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FR physical spring rate",
+        "symbol": "k_spring_FR",
+        "value": 41351.6,
+        "unit": "N/m",
+        "classification": "Derived",
+        "engineering_note": "Derived from wheel rate and motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "FR physical damper coefficient",
+        "symbol": "c_damper_FR",
+        "value": 3308.1,
+        "unit": "N*s/m",
+        "classification": "Derived",
+        "engineering_note": "Assumes damper motion ratio equals spring motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RL wheel rate",
+        "symbol": "k_w_RL",
+        "value": 37000,
+        "unit": "N/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RL wheel-equivalent damping",
+        "symbol": "c_w_RL",
+        "value": 3000,
+        "unit": "N*s/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Linearised nominal low-speed damping; implement separate compression/rebound maps later."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RL motion ratio (spring/wheel travel)",
+        "symbol": "MR_RL",
+        "value": 0.95,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Wheel rate = spring rate * motion_ratio^2."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RL physical spring rate",
+        "symbol": "k_spring_RL",
+        "value": 40997.2,
+        "unit": "N/m",
+        "classification": "Derived",
+        "engineering_note": "Derived from wheel rate and motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RL physical damper coefficient",
+        "symbol": "c_damper_RL",
+        "value": 3324.1,
+        "unit": "N*s/m",
+        "classification": "Derived",
+        "engineering_note": "Assumes damper motion ratio equals spring motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RR wheel rate",
+        "symbol": "k_w_RR",
+        "value": 37000,
+        "unit": "N/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RR wheel-equivalent damping",
+        "symbol": "c_w_RR",
+        "value": 3000,
+        "unit": "N*s/m",
+        "classification": "Research-informed engineering assumption",
+        "engineering_note": "Linearised nominal low-speed damping; implement separate compression/rebound maps later."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RR motion ratio (spring/wheel travel)",
+        "symbol": "MR_RR",
+        "value": 0.95,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Wheel rate = spring rate * motion_ratio^2."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RR physical spring rate",
+        "symbol": "k_spring_RR",
+        "value": 40997.2,
+        "unit": "N/m",
+        "classification": "Derived",
+        "engineering_note": "Derived from wheel rate and motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "RR physical damper coefficient",
+        "symbol": "c_damper_RR",
+        "value": 3324.1,
+        "unit": "N*s/m",
+        "classification": "Derived",
+        "engineering_note": "Assumes damper motion ratio equals spring motion ratio."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front axle effective anti-roll stiffness",
+        "symbol": "K_ARB_f",
+        "value": 18000,
+        "unit": "N*m/rad",
+        "classification": "Engineering assumption",
+        "engineering_note": "Equivalent axle roll-stiffness contribution at the sprung body, not bare bar torsional stiffness."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear axle effective anti-roll stiffness",
+        "symbol": "K_ARB_r",
+        "value": 14000,
+        "unit": "N*m/rad",
+        "classification": "Engineering assumption",
+        "engineering_note": "Equivalent axle roll-stiffness contribution at the sprung body."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front roll-centre height",
+        "symbol": "h_RC_f",
+        "value": 0.08,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Measured from ground at nominal static ride height."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear roll-centre height",
+        "symbol": "h_RC_r",
+        "value": 0.11,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Measured from ground at nominal static ride height."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front bump-stop engagement compression",
+        "symbol": "s_bump_f",
+        "value": 0.07,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Relative to static ride position."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear bump-stop engagement compression",
+        "symbol": "s_bump_r",
+        "value": 0.07,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Relative to static ride position."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Maximum front jounce travel",
+        "symbol": "s_jounce_f",
+        "value": 0.09,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Hard travel limit relative to static ride position."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Maximum rear jounce travel",
+        "symbol": "s_jounce_r",
+        "value": 0.09,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Hard travel limit relative to static ride position."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Maximum front rebound travel",
+        "symbol": "s_rebound_f",
+        "value": 0.08,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Droop limit relative to static ride position."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Maximum rear rebound travel",
+        "symbol": "s_rebound_r",
+        "value": 0.08,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Droop limit relative to static ride position."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front bump-stop stiffness",
+        "symbol": "k_bump_f",
+        "value": 300000,
+        "unit": "N/m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Progressive force law to be calibrated; initial linear stiffness after engagement."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear bump-stop stiffness",
+        "symbol": "k_bump_r",
+        "value": 300000,
+        "unit": "N/m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Progressive force law to be calibrated."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front rebound-stop stiffness",
+        "symbol": "k_rebound_f",
+        "value": 180000,
+        "unit": "N/m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Effective stiffness after rebound-stop engagement."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear rebound-stop stiffness",
+        "symbol": "k_rebound_r",
+        "value": 180000,
+        "unit": "N/m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Effective stiffness after rebound-stop engagement."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Suspension seal/friction force per corner",
+        "symbol": "F_susp_fric",
+        "value": 40,
+        "unit": "N",
+        "classification": "Engineering assumption",
+        "engineering_note": "Simple Coulomb friction baseline; consider Dahl model only if required."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front static camber",
+        "symbol": "gamma_f0",
+        "value": -0.5,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal road-wheel camber at static ride height."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear static camber",
+        "symbol": "gamma_r0",
+        "value": -1.0,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal road-wheel camber at static ride height."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Front static toe per wheel",
+        "symbol": "toe_f0",
+        "value": 0.0,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Zero nominal toe for baseline."
+      },
+      {
+        "group": "Suspension",
+        "parameter": "Rear static toe-in per wheel",
+        "symbol": "toe_r0",
+        "value": 0.1,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Positive value denotes toe-in by project convention; sign must be frozen in code."
+      }
+    ],
+    "Tires": [
+      {
+        "group": "Tires",
+        "parameter": "Tire size",
+        "symbol": "tire_size",
+        "value": "245/40 R20",
+        "unit": "-",
+        "classification": "Public reference anchor",
+        "engineering_note": "Size exists in Hyundai IONIQ 6 technical data; used as a plausible tire class, not an OEM-specific fitted tire."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Nominal tire width",
+        "symbol": "w_tire",
+        "value": 0.245,
+        "unit": "m",
+        "classification": "Public reference anchor",
+        "engineering_note": "From 245/40 tire designation."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Rim diameter",
+        "symbol": "D_rim",
+        "value": 0.508,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "20 inches * 0.0254."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Unloaded tire radius",
+        "symbol": "R_unloaded",
+        "value": 0.352,
+        "unit": "m",
+        "classification": "Derived",
+        "engineering_note": "(20 in rim diameter + 2*0.40*245 mm)/2."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Effective rolling radius",
+        "symbol": "R_eff",
+        "value": 0.338,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Loaded/dynamic rolling radius; use for kinematics and torque-to-force conversion."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Vertical stiffness per tire",
+        "symbol": "k_tz",
+        "value": 270000,
+        "unit": "N/m",
+        "classification": "Research-informed assumption",
+        "engineering_note": "Close to 269 N/mm (269 kN/m) reported in a 2025 German vehicle-field study."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Vertical damping per tire",
+        "symbol": "c_tz",
+        "value": 150,
+        "unit": "N*s/m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Linear vertical damping placeholder."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Longitudinal slip stiffness per tire",
+        "symbol": "C_kappa",
+        "value": 100000,
+        "unit": "N/slip",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial linear slope; slip is dimensionless."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Lateral cornering stiffness per tire",
+        "symbol": "C_alpha",
+        "value": 70000,
+        "unit": "N/rad",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial linear-region cornering stiffness; tune against chosen tire data."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Camber thrust coefficient per tire",
+        "symbol": "C_gamma",
+        "value": 2500,
+        "unit": "N/rad",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial linear camber-force coefficient."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Pneumatic trail at nominal load",
+        "symbol": "t_p",
+        "value": 0.04,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial aligning-moment approximation."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Longitudinal relaxation length",
+        "symbol": "sigma_x",
+        "value": 0.25,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Transient slip-force state parameter."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Lateral relaxation length",
+        "symbol": "sigma_y",
+        "value": 0.35,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Transient slip-angle-force state parameter."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Dry-road friction coefficient",
+        "symbol": "mu_dry",
+        "value": 0.95,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Nominal dry asphalt scenario; not a guaranteed road value."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Wet-road friction coefficient",
+        "symbol": "mu_wet",
+        "value": 0.65,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Wet asphalt scenario."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Snow friction coefficient",
+        "symbol": "mu_snow",
+        "value": 0.3,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Packed snow scenario."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Ice friction coefficient",
+        "symbol": "mu_ice",
+        "value": 0.1,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Low-grip ice scenario."
+      },
+      {
+        "group": "Tires",
+        "parameter": "Tire model initial level",
+        "symbol": "tire_model_level",
+        "value": "Linear combined-slip + friction ellipse",
+        "unit": "-",
+        "classification": "Design decision",
+        "engineering_note": "Start with transparent force law; move to Fiala/brush, then Magic Formula after parameter availability."
+      }
+    ],
+    "Steering": [
+      {
+        "group": "Steering",
+        "parameter": "Steering ratio",
+        "symbol": "i_steer",
+        "value": 15.0,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Steering-wheel angle / average road-wheel angle near centre."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Maximum steering wheel angle",
+        "symbol": "delta_sw_max",
+        "value": 540,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Mechanical input clamp about centre."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Maximum road-wheel angle",
+        "symbol": "delta_road_max",
+        "value": 35,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Road-wheel angle clamp; Ackermann applied to individual front wheels."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Maximum road-wheel steering rate",
+        "symbol": "delta_dot_max",
+        "value": 0.6,
+        "unit": "rad/s",
+        "classification": "Engineering assumption",
+        "engineering_note": "Actuator rate limit."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Steering actuator time constant",
+        "symbol": "tau_steer",
+        "value": 0.08,
+        "unit": "s",
+        "classification": "Engineering assumption",
+        "engineering_note": "First-order actuator response placeholder."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Caster angle",
+        "symbol": "caster",
+        "value": 6.5,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal front suspension alignment."
+      },
+      {
+        "group": "Steering",
+        "parameter": "KPI / steering-axis inclination",
+        "symbol": "KPI",
+        "value": 12.0,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal front steering geometry."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Mechanical trail",
+        "symbol": "trail_mech",
+        "value": 0.03,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial steering self-aligning geometry parameter."
+      },
+      {
+        "group": "Steering",
+        "parameter": "Scrub radius",
+        "symbol": "scrub_radius",
+        "value": 0.01,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Positive sign convention to be frozen."
+      }
+    ],
+    "Powertrain": [
+      {
+        "group": "Powertrain",
+        "parameter": "Drivetrain architecture",
+        "symbol": "drive_architecture",
+        "value": "Dual motor AWD; front + rear motor; open differential per axle",
+        "unit": "-",
+        "classification": "Design decision",
+        "engineering_note": "Provides front/rear torque distribution, not direct left/right motor torque vectoring."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor peak mechanical power",
+        "symbol": "P_motor_front_peak",
+        "value": 90000,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal dual-motor AWD performance class."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor continuous mechanical power",
+        "symbol": "P_motor_front_cont",
+        "value": 55000,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Thermal continuous rating placeholder."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor peak torque",
+        "symbol": "T_motor_front_peak",
+        "value": 200,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Peak low-speed torque at motor shaft."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor maximum regenerative torque",
+        "symbol": "T_motor_front_regen",
+        "value": 160,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Magnitude of negative motor torque; sign convention: regenerative torque is negative."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor base speed",
+        "symbol": "n_motor_front_base",
+        "value": 4297.2,
+        "unit": "rpm",
+        "classification": "Derived",
+        "engineering_note": "Base speed from peak power / peak torque."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor maximum speed",
+        "symbol": "n_motor_front_max",
+        "value": 16000,
+        "unit": "rpm",
+        "classification": "Engineering assumption",
+        "engineering_note": "Mechanical speed limit."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front gear reduction ratio",
+        "symbol": "i_gear_front",
+        "value": 9.0,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Fixed single-speed reduction."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front gear efficiency",
+        "symbol": "eta_gear_front",
+        "value": 0.97,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Motoring/recovery gear efficiency approximation."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor/inverter motoring efficiency",
+        "symbol": "eta_mot_front",
+        "value": 0.94,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Constant-efficiency first approximation; replace with speed/torque map."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Front motor/inverter regenerative efficiency",
+        "symbol": "eta_regen_front",
+        "value": 0.9,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Constant-efficiency first approximation; replace with map."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor peak mechanical power",
+        "symbol": "P_motor_rear_peak",
+        "value": 135000,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal dual-motor AWD performance class."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor continuous mechanical power",
+        "symbol": "P_motor_rear_cont",
+        "value": 85000,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Thermal continuous rating placeholder."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor peak torque",
+        "symbol": "T_motor_rear_peak",
+        "value": 280,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Peak low-speed torque at motor shaft."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor maximum regenerative torque",
+        "symbol": "T_motor_rear_regen",
+        "value": 220,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Magnitude of negative motor torque; sign convention: regenerative torque is negative."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor base speed",
+        "symbol": "n_motor_rear_base",
+        "value": 4604.1,
+        "unit": "rpm",
+        "classification": "Derived",
+        "engineering_note": "Base speed from peak power / peak torque."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor maximum speed",
+        "symbol": "n_motor_rear_max",
+        "value": 16000,
+        "unit": "rpm",
+        "classification": "Engineering assumption",
+        "engineering_note": "Mechanical speed limit."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear gear reduction ratio",
+        "symbol": "i_gear_rear",
+        "value": 9.0,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Fixed single-speed reduction."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear gear efficiency",
+        "symbol": "eta_gear_rear",
+        "value": 0.97,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Motoring/recovery gear efficiency approximation."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor/inverter motoring efficiency",
+        "symbol": "eta_mot_rear",
+        "value": 0.94,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Constant-efficiency first approximation; replace with speed/torque map."
+      },
+      {
+        "group": "Powertrain",
+        "parameter": "Rear motor/inverter regenerative efficiency",
+        "symbol": "eta_regen_rear",
+        "value": 0.9,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Constant-efficiency first approximation; replace with map."
+      }
+    ],
+    "Battery": [
+      {
+        "group": "Battery",
+        "parameter": "Battery architecture",
+        "symbol": "battery_architecture",
+        "value": "800-V-class lithium-ion pack",
+        "unit": "-",
+        "classification": "Reference-class assumption",
+        "engineering_note": "Chosen to pair with a contemporary 84-kWh dual-motor EV class; not an OEM battery model."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Nominal pack voltage",
+        "symbol": "V_pack_nom",
+        "value": 700,
+        "unit": "V",
+        "classification": "Engineering assumption",
+        "engineering_note": "800-V-class platform nominal value."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Open-circuit voltage at 0% SOC",
+        "symbol": "OCV_0",
+        "value": 620,
+        "unit": "V",
+        "classification": "Engineering assumption",
+        "engineering_note": "Simple model breakpoint; calibrate to cell/pack OCV-SOC curve."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Open-circuit voltage at 50% SOC",
+        "symbol": "OCV_50",
+        "value": 713,
+        "unit": "V",
+        "classification": "Engineering assumption",
+        "engineering_note": "Simple piecewise-linear OCV curve breakpoint."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Open-circuit voltage at 100% SOC",
+        "symbol": "OCV_100",
+        "value": 806,
+        "unit": "V",
+        "classification": "Engineering assumption",
+        "engineering_note": "Simple model breakpoint; calibrate to actual pack."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Pack capacity",
+        "symbol": "Q_pack",
+        "value": 120,
+        "unit": "Ah",
+        "classification": "Engineering assumption",
+        "engineering_note": "At 700 V nominal gives approximately 84 kWh nominal energy."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Nominal pack energy",
+        "symbol": "E_pack_nom",
+        "value": 84,
+        "unit": "kWh",
+        "classification": "Public reference anchor / assumption",
+        "engineering_note": "84-kWh class is listed for Hyundai IONIQ 6; 700 V x 120 Ah is approximately 84 kWh."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Pack internal resistance at 25 C",
+        "symbol": "R0_25",
+        "value": 0.035,
+        "unit": "ohm",
+        "classification": "Engineering assumption",
+        "engineering_note": "Equivalent pack resistance for initial Thevenin model."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Resistance temperature coefficient",
+        "symbol": "alpha_R",
+        "value": 0.006,
+        "unit": "1/K",
+        "classification": "Engineering assumption",
+        "engineering_note": "First-order temperature coefficient."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Maximum discharge current",
+        "symbol": "I_discharge_max",
+        "value": 360,
+        "unit": "A",
+        "classification": "Engineering assumption",
+        "engineering_note": "Current cap; at 700 V equals 252 kW before voltage sag."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Maximum charge current",
+        "symbol": "I_charge_max",
+        "value": 200,
+        "unit": "A",
+        "classification": "Engineering assumption",
+        "engineering_note": "Regenerative/charging current cap."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Maximum terminal discharge power",
+        "symbol": "P_discharge_max",
+        "value": 250000,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Shared across both motors; also constrained by current and voltage."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Maximum terminal charge power",
+        "symbol": "P_charge_max",
+        "value": 140000,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Shared regenerative acceptance limit; also constrained by current and SOC/temperature."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Battery thermal capacity",
+        "symbol": "C_th_pack",
+        "value": 450000,
+        "unit": "J/K",
+        "classification": "Engineering assumption",
+        "engineering_note": "Lumped full-pack heat capacity."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Battery cooling coefficient",
+        "symbol": "UA_pack",
+        "value": 100,
+        "unit": "W/K",
+        "classification": "Engineering assumption",
+        "engineering_note": "Lumped thermal rejection coefficient."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Initial battery temperature",
+        "symbol": "T_pack_init",
+        "value": 25,
+        "unit": "degC",
+        "classification": "Simulation initial condition",
+        "engineering_note": "Nominal ambient-soaked test start."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Battery ambient temperature",
+        "symbol": "T_ambient",
+        "value": 25,
+        "unit": "degC",
+        "classification": "Simulation initial condition",
+        "engineering_note": "Baseline; parameterise hot/cold ambient scenarios separately."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Initial SOC",
+        "symbol": "SOC_init",
+        "value": 0.8,
+        "unit": "fraction",
+        "classification": "Simulation initial condition",
+        "engineering_note": "Nominal test start."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Operating SOC minimum",
+        "symbol": "SOC_min",
+        "value": 0.05,
+        "unit": "fraction",
+        "classification": "Engineering assumption",
+        "engineering_note": "Operating envelope, not electrochemical absolute limit."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Operating SOC maximum",
+        "symbol": "SOC_max",
+        "value": 0.95,
+        "unit": "fraction",
+        "classification": "Engineering assumption",
+        "engineering_note": "Operating envelope, not electrochemical absolute limit."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Thermal derating onset",
+        "symbol": "T_derate_start",
+        "value": 50,
+        "unit": "degC",
+        "classification": "Engineering assumption",
+        "engineering_note": "Begin charge/discharge derating."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Thermal safe threshold",
+        "symbol": "T_safe",
+        "value": 60,
+        "unit": "degC",
+        "classification": "Engineering assumption",
+        "engineering_note": "Simulation supervisory threshold; requires calibration."
+      },
+      {
+        "group": "Battery",
+        "parameter": "Auxiliary electrical load",
+        "symbol": "P_aux",
+        "value": 1500,
+        "unit": "W",
+        "classification": "Engineering assumption",
+        "engineering_note": "Vehicle low-voltage and accessory load."
+      }
+    ],
+    "Brakes": [
+      {
+        "group": "Brakes",
+        "parameter": "Front friction brake maximum torque per wheel",
+        "symbol": "T_brake_f_max",
+        "value": 3000,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Wheel-side brake torque maximum per front corner."
+      },
+      {
+        "group": "Brakes",
+        "parameter": "Rear friction brake maximum torque per wheel",
+        "symbol": "T_brake_r_max",
+        "value": 2400,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Wheel-side brake torque maximum per rear corner."
+      },
+      {
+        "group": "Brakes",
+        "parameter": "Nominal front brake bias",
+        "symbol": "beta_brake_f",
+        "value": 0.62,
+        "unit": "fraction",
+        "classification": "Engineering assumption",
+        "engineering_note": "Baseline hydraulic bias; dynamic ABS allocation may change individual wheel torque."
+      },
+      {
+        "group": "Brakes",
+        "parameter": "Nominal rear brake bias",
+        "symbol": "beta_brake_r",
+        "value": 0.38,
+        "unit": "fraction",
+        "classification": "Derived",
+        "engineering_note": "1 - front brake bias."
+      },
+      {
+        "group": "Brakes",
+        "parameter": "Brake actuator time constant",
+        "symbol": "tau_brake",
+        "value": 0.03,
+        "unit": "s",
+        "classification": "Engineering assumption",
+        "engineering_note": "First-order pressure/torque response placeholder."
+      },
+      {
+        "group": "Brakes",
+        "parameter": "Brake torque slew-rate limit",
+        "symbol": "dT_brake_max",
+        "value": 20000,
+        "unit": "N*m/s",
+        "classification": "Engineering assumption",
+        "engineering_note": "Per-wheel command rate limit."
+      }
+    ],
+    "Aerodynamics": [
+      {
+        "group": "Aerodynamics",
+        "parameter": "Drag coefficient",
+        "symbol": "Cd",
+        "value": 0.23,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Low-drag sedan class; use wind-tunnel/CAD data when available."
+      },
+      {
+        "group": "Aerodynamics",
+        "parameter": "Frontal area",
+        "symbol": "A_front",
+        "value": 2.35,
+        "unit": "m^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Nominal sedan frontal area."
+      },
+      {
+        "group": "Aerodynamics",
+        "parameter": "Air density",
+        "symbol": "rho_air",
+        "value": 1.225,
+        "unit": "kg/m^3",
+        "classification": "Standard atmosphere",
+        "engineering_note": "At approximately 15 C and sea level."
+      },
+      {
+        "group": "Aerodynamics",
+        "parameter": "Lift coefficient",
+        "symbol": "Cl",
+        "value": 0.05,
+        "unit": "-",
+        "classification": "Engineering assumption",
+        "engineering_note": "Small positive lift; negative Cl would represent downforce."
+      },
+      {
+        "group": "Aerodynamics",
+        "parameter": "Aerodynamic centre height",
+        "symbol": "z_aero",
+        "value": 0.45,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Used to calculate pitch moment from aero forces."
+      }
+    ],
+    "Environment": [
+      {
+        "group": "Environment",
+        "parameter": "Dry asphalt friction",
+        "symbol": "mu_road_dry",
+        "value": 0.95,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Nominal baseline road."
+      },
+      {
+        "group": "Environment",
+        "parameter": "Wet asphalt friction",
+        "symbol": "mu_road_wet",
+        "value": 0.65,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Low-friction scenario."
+      },
+      {
+        "group": "Environment",
+        "parameter": "Packed snow friction",
+        "symbol": "mu_road_snow",
+        "value": 0.3,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Very low-friction scenario."
+      },
+      {
+        "group": "Environment",
+        "parameter": "Ice friction",
+        "symbol": "mu_road_ice",
+        "value": 0.1,
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Severe low-friction scenario."
+      },
+      {
+        "group": "Environment",
+        "parameter": "Road grade test range",
+        "symbol": "grade_range",
+        "value": [
+          -0.15,
+          0.15
+        ],
+        "unit": "fraction",
+        "classification": "Scenario assumption",
+        "engineering_note": "-15% to +15% longitudinal grade."
+      },
+      {
+        "group": "Environment",
+        "parameter": "Road bank test range",
+        "symbol": "bank_range",
+        "value": [
+          -8,
+          8
+        ],
+        "unit": "deg",
+        "classification": "Scenario assumption",
+        "engineering_note": "-8 to +8 degrees."
+      },
+      {
+        "group": "Environment",
+        "parameter": "Nominal road roughness class",
+        "symbol": "road_class_nominal",
+        "value": "ISO 8608 Class B",
+        "unit": "-",
+        "classification": "Scenario assumption",
+        "engineering_note": "Use deterministic bump/pothole profiles plus stochastic class B baseline."
+      }
+    ],
+    "Simulation and sampling": [
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Physics integration step",
+        "symbol": "dt_physics",
+        "value": 0.001,
+        "unit": "s",
+        "classification": "Design target",
+        "engineering_note": "1 ms initial fixed substep; verify convergence for wheel-hop/suspension modes."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Motion supervisor update period",
+        "symbol": "dt_control",
+        "value": 0.01,
+        "unit": "s",
+        "classification": "Design target",
+        "engineering_note": "10 ms logical period (100 Hz); wall-clock timing must be measured on QNX."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Plant output/log rate",
+        "symbol": "f_log",
+        "value": 100,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Log every control step unless a higher-rate diagnostic capture is selected."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "IMU sample rate",
+        "symbol": "f_IMU",
+        "value": 200,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Six-axis accelerometer/gyro simulation."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Wheel speed sample rate",
+        "symbol": "f_wheel",
+        "value": 200,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Four individual wheel speeds."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Suspension travel sample rate",
+        "symbol": "f_susp",
+        "value": 200,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Four corner travel sensors."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Steering feedback sample rate",
+        "symbol": "f_steer",
+        "value": 200,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Steering wheel and road-wheel position feedback."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Motor feedback sample rate",
+        "symbol": "f_motor",
+        "value": 200,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Front and rear motor speed/torque/temperature feedback."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Battery feedback sample rate",
+        "symbol": "f_battery",
+        "value": 100,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Pack voltage/current/SOC/temperature."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Brake feedback sample rate",
+        "symbol": "f_brake",
+        "value": 200,
+        "unit": "Hz",
+        "classification": "Design target",
+        "engineering_note": "Four brake pressure/torque feedback channels."
+      },
+      {
+        "group": "Simulation and sampling",
+        "parameter": "Integrator",
+        "symbol": "integrator",
+        "value": "Fixed-step RK4 (initial choice)",
+        "unit": "-",
+        "classification": "Design decision",
+        "engineering_note": "Compare against semi-implicit integration for energy drift, numerical stability and execution cost."
+      }
+    ],
+    "Sensor model": [
+      {
+        "group": "Sensor model",
+        "parameter": "IMU accelerometer white-noise sigma",
+        "symbol": "sigma_accel",
+        "value": 0.02,
+        "unit": "m/s^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Per axis; add bias random walk in later sensor-fault studies."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "IMU gyro white-noise sigma",
+        "symbol": "sigma_gyro",
+        "value": 0.1,
+        "unit": "deg/s",
+        "classification": "Engineering assumption",
+        "engineering_note": "Per axis; plus configurable bias."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "IMU accel bias magnitude",
+        "symbol": "bias_accel",
+        "value": 0.05,
+        "unit": "m/s^2",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial fixed bias per axis; scenario-seeded."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "IMU gyro bias magnitude",
+        "symbol": "bias_gyro",
+        "value": 0.05,
+        "unit": "deg/s",
+        "classification": "Engineering assumption",
+        "engineering_note": "Initial fixed bias per axis; scenario-seeded."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Wheel speed noise sigma",
+        "symbol": "sigma_wheel",
+        "value": 0.2,
+        "unit": "rad/s",
+        "classification": "Engineering assumption",
+        "engineering_note": "Independent per corner."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Suspension travel noise sigma",
+        "symbol": "sigma_susp",
+        "value": 0.0005,
+        "unit": "m",
+        "classification": "Engineering assumption",
+        "engineering_note": "0.5 mm standard deviation."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Steering angle noise sigma",
+        "symbol": "sigma_steer",
+        "value": 0.1,
+        "unit": "deg",
+        "classification": "Engineering assumption",
+        "engineering_note": "Road-wheel angle equivalent unless interface specifies steering-wheel angle."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Motor torque feedback noise sigma",
+        "symbol": "sigma_motor_torque",
+        "value": 2.0,
+        "unit": "N*m",
+        "classification": "Engineering assumption",
+        "engineering_note": "Per motor shaft torque."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Brake pressure feedback noise sigma",
+        "symbol": "sigma_brake",
+        "value": 0.5,
+        "unit": "bar",
+        "classification": "Engineering assumption",
+        "engineering_note": "Per wheel brake pressure equivalent."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Pack voltage noise sigma",
+        "symbol": "sigma_voltage",
+        "value": 1.0,
+        "unit": "V",
+        "classification": "Engineering assumption",
+        "engineering_note": "Pack terminal voltage."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Pack current noise sigma",
+        "symbol": "sigma_current",
+        "value": 2.0,
+        "unit": "A",
+        "classification": "Engineering assumption",
+        "engineering_note": "Signed current; positive discharge, negative charge."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "SOC noise sigma",
+        "symbol": "sigma_SOC",
+        "value": 0.01,
+        "unit": "fraction",
+        "classification": "Engineering assumption",
+        "engineering_note": "1 percentage point standard deviation; tune to estimator representation."
+      },
+      {
+        "group": "Sensor model",
+        "parameter": "Battery temperature noise sigma",
+        "symbol": "sigma_temp",
+        "value": 0.5,
+        "unit": "degC",
+        "classification": "Engineering assumption",
+        "engineering_note": "Pack temperature signal."
+      }
+    ],
+    "Derived validation checks": [
+      {
+        "group": "Derived validation checks",
+        "parameter": "total_mass_kg",
+        "symbol": "total_mass_kg",
+        "value": 2000,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "sprung_mass_kg",
+        "symbol": "sprung_mass_kg",
+        "value": 1812,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "unsprung_mass_kg",
+        "symbol": "unsprung_mass_kg",
+        "value": 188,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "mass_closure_kg",
+        "symbol": "mass_closure_kg",
+        "value": 2000,
+        "unit": "kg",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "wheelbase_closure_m",
+        "symbol": "wheelbase_closure_m",
+        "value": 2.95,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "static_front_axle_load_fraction",
+        "symbol": "static_front_axle_load_fraction",
+        "value": 0.505,
+        "unit": "-",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "static_rear_axle_load_fraction",
+        "symbol": "static_rear_axle_load_fraction",
+        "value": 0.495,
+        "unit": "-",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "static_front_axle_load_N",
+        "symbol": "static_front_axle_load_N",
+        "value": 9908.1,
+        "unit": "N",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "static_rear_axle_load_N",
+        "symbol": "static_rear_axle_load_N",
+        "value": 9711.9,
+        "unit": "N",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "static_FL_FR_load_N_each",
+        "symbol": "static_FL_FR_load_N_each",
+        "value": 4954.05,
+        "unit": "N",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "static_RL_RR_load_N_each",
+        "symbol": "static_RL_RR_load_N_each",
+        "value": 4855.95,
+        "unit": "N",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "sprung_CG_x_from_front_axle_m",
+        "symbol": "sprung_CG_x_from_front_axle_m",
+        "value": 1.4554635761589405,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "sprung_CG_height_m",
+        "symbol": "sprung_CG_height_m",
+        "value": 0.5538631346578367,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "nominal_pack_energy_kWh_from_VQ",
+        "symbol": "nominal_pack_energy_kWh_from_VQ",
+        "value": 84.0,
+        "unit": "kWh",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "front_motor_base_speed_rpm",
+        "symbol": "front_motor_base_speed_rpm",
+        "value": 4297.2,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "rear_motor_base_speed_rpm",
+        "symbol": "rear_motor_base_speed_rpm",
+        "value": 4604.1,
+        "unit": "m",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "front_heave_spring_pair_rate_N_per_m",
+        "symbol": "front_heave_spring_pair_rate_N_per_m",
+        "value": 70000,
+        "unit": "N",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      },
+      {
+        "group": "Derived validation checks",
+        "parameter": "rear_heave_spring_pair_rate_N_per_m",
+        "symbol": "rear_heave_spring_pair_rate_N_per_m",
+        "value": 74000,
+        "unit": "N",
+        "classification": "Derived check",
+        "engineering_note": "Sanity-check value calculated from the selected nominal parameter set."
+      }
+    ]
+  },
+  "derived_checks": {
+    "total_mass_kg": 2000,
+    "sprung_mass_kg": 1812,
+    "unsprung_mass_kg": 188,
+    "mass_closure_kg": 2000,
+    "wheelbase_closure_m": 2.95,
+    "static_front_axle_load_fraction": 0.505,
+    "static_rear_axle_load_fraction": 0.495,
+    "static_front_axle_load_N": 9908.1,
+    "static_rear_axle_load_N": 9711.9,
+    "static_FL_FR_load_N_each": 4954.05,
+    "static_RL_RR_load_N_each": 4855.95,
+    "sprung_CG_x_from_front_axle_m": 1.4554635761589405,
+    "sprung_CG_height_m": 0.5538631346578367,
+    "nominal_pack_energy_kWh_from_VQ": 84.0,
+    "front_motor_base_speed_rpm": 4297.2,
+    "rear_motor_base_speed_rpm": 4604.1,
+    "front_heave_spring_pair_rate_N_per_m": 70000,
+    "rear_heave_spring_pair_rate_N_per_m": 74000
+  },
+  "reference_basis": [
+    {
+      "source": "Hyundai Motor Europe IONIQ 6 technical data",
+      "url": "https://oneweb-www.hyundai.com/eu/en/models/ioniq-6/technical-data-downloads.html",
+      "used_for": "Reference class for 4.925 m length, 2.950 m wheelbase, 1.880 m body width, 1.495 m height, 1,925–2,092 kg curb mass range, 63/84 kWh batteries, and 245/40 R20 tire option."
+    },
+    {
+      "source": "Schramm and Prokop, 2025, Advances in Mechanical Engineering",
+      "url": "https://doi.org/10.1177/16878132251390686",
+      "used_for": "German vehicle-field parameter distributions and representative geometry, inertia, unsprung-mass, suspension stiffness, anti-roll and tire vertical stiffness values."
+    },
+    {
+      "source": "Kopylov et al., Vehicle pitch dynamics control using in-wheel motors, 2024/2025 journal publication",
+      "url": "https://doi.org/10.1177/09544070231221600",
+      "used_for": "Measured/constructed full-vehicle parameter example including sprung mass, roll/pitch/yaw inertia, unsprung masses, wheel inertia, wheelbase, track, CG height, spring/damper and tire stiffness."
+    },
+    {
+      "source": "Estimation of Tire Normal Forces including Suspension Dynamics, Energies 2021",
+      "url": "https://www.mdpi.com/1996-1073/14/9/2378",
+      "used_for": "14-DOF model scope: six body motions, four unsprung vertical motions and four wheel spin DOFs; importance of suspension dynamics to normal-force estimation."
+    },
+    {
+      "source": "Hsu and Chen, Vehicle Dynamic Prediction Systems with On-Line Identification of Vehicle Parameters and Road Conditions, Sensors 2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3522984/",
+      "used_for": "Vehicle parameter estimation considerations for mass, inertias, tire stiffness, suspension, unsprung mass, tire radius and wheel inertia."
+    }
+  ],
+  "critical_caveats": [
+    "This is a research simulation parameter set, not OEM data and not a validated production-vehicle digital twin.",
+    "Public dimensions and mass ranges are reference-class anchors. CG, inertias, suspension, tire, motor, battery and actuator values are assumed or derived.",
+    "Battery parameters intentionally define a new 800-V-class, 84-kWh baseline and supersede the legacy v0.4 400-V/65-kW illustrative pack for the future expanded model; do not silently mix the two.",
+    "Dual axle motors with open differentials provide front/rear torque distribution, not independent left/right electric motor torque vectoring.",
+    "14-DOF counts six sprung-body mechanical DOFs, four unsprung vertical DOFs and four wheel-spin DOFs; dynamic state vector contains generalized coordinates and velocities plus additional actuator/electrical/thermal states.",
+    "Control gains are not fixed here; tune TC, ABS, AYC, allocator and state estimators after plant validation."
+  ]
+}

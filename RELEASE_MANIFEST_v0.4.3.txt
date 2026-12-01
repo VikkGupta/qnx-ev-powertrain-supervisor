@@ -1,0 +1,36 @@
+﻿QNX Integrated Vehicle Dynamics & Motion Supervisor - v0.4.3
+Release date: 2026-12-01
+
+Release contents:
+- Integrated EV14 vehicle-motion source and headers.
+- Original v0.4 legacy code retained for regression/backward comparison.
+- EV14 nominal parameter CSV/JSON/Markdown register.
+- 141-assertion host regression source and build scripts.
+- Four host manoeuvre telemetry CSVs and aggregate scenario report.
+- Integrated 66-column CSV schema validator.
+- QNX SCP telemetry fetch helper for Windows PowerShell.
+- Offline HTML dashboard, local Plotly dependency, dashboard template and generator.
+- Integration architecture, validation plan, release report and handoff.
+
+Verified:
+- MSVC host regression: 141/141 assertions passed.
+- GCC host regression: 141/141 assertions passed.
+- Clang host regression: 141/141 assertions passed.
+- 49 selected C defaults matched EV14 v0.1 JSON parameter register.
+- Four host manoeuvre scenarios passed.
+- Clang static analysis: no diagnostics.
+- Dashboard browser smoke test passed.
+
+Pending:
+- QNX SDP 8.0 qcc build of vehicle_motion_system.
+- Integrated executable deployment and runtime test on QNX VMware.
+- Host-versus-QNX numerical correlation.
+
+Scope boundaries:
+- EV14 integrated path uses the 700 V nominal / 120 Ah parameter register.
+- Legacy v0.4 EVPS path remains 330-380 V / 180 Ah and is separate.
+- Telemetry is written to a file on QNX and transferred by SCP; no live socket streaming.
+- Generic nominal simulation model only; no OEM calibration, physical vehicle correlation,
+  hard-real-time performance claim, ASIL argument or ISO 26262 certification.
+
+See README.md and docs/release_test_report_v0.4.3.md for build and run instructions.

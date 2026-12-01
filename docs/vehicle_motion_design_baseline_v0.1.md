@@ -1,3 +1,5 @@
+> **Status: superseded by v0.4.2.** This 7-DOF design baseline is retained as historical design context. The current implemented vehicle-motion baseline is the 14-DOF architecture in `vehicle_motion_architecture_v0.2.md` and `vehicle_motion_srs_v0.2.docx`.
+
 # Vehicle-motion design baseline v0.1
 
 This note summarizes the full requirements/interface document in

@@ -1,0 +1,218 @@
+﻿group,parameter,symbol,value,unit,classification,engineering_note
+Vehicle definition,Reference class,vehicle_class,Mid-size AWD electric fastback sedan,-,Reference class,Packaging/weight anchor is a contemporary mid-size EV sedan; not an OEM-specific replica.
+Vehicle definition,Nominal curb mass,m_curb,1925,kg,Public reference anchor,Lower end of Hyundai IONIQ 6 published curb-mass range; selected to anchor the simulation class.
+Vehicle definition,Driver/test payload,m_payload,75,kg,Engineering assumption,One driver plus instrumentation allowance.
+Vehicle definition,Total simulation mass,m_total,2000,kg,Derived,m_curb + m_payload; used for static axle loads and vehicle-level dynamics.
+Vehicle definition,Sprung mass,m_s,1812,kg,Derived,Total mass minus four unsprung corner masses.
+Vehicle definition,Total unsprung mass,m_u_total,188,kg,Engineering assumption,46+46+48+48 kg across the four corners.
+Vehicle definition,Gravity,g,9.81,m/s^2,Standard constant,Use consistently in all gravity and load calculations.
+Geometry and CG,Overall length,L_overall,4.925,m,Public reference anchor,Hyundai IONIQ 6 technical data.
+Geometry and CG,Overall body width,W_overall,1.88,m,Public reference anchor,Hyundai IONIQ 6 technical data; excludes mirrors as published body width.
+Geometry and CG,Overall height,H_overall,1.495,m,Public reference anchor,Hyundai IONIQ 6 technical data.
+Geometry and CG,Wheelbase,L,2.95,m,Public reference anchor,Hyundai IONIQ 6 technical data.
+Geometry and CG,Front track,t_f,1.62,m,Engineering assumption,Chosen around the 1.586 m class reference in German vehicle-field data; exact production track is not used.
+Geometry and CG,Rear track,t_r,1.61,m,Engineering assumption,Slightly narrower than front; tune with selected wheel/suspension geometry.
+Geometry and CG,Static front axle load fraction,lambda_f,0.505,-,Engineering assumption,Near-even AWD EV load distribution; 50.5% front / 49.5% rear.
+Geometry and CG,Static rear axle load fraction,lambda_r,0.495,-,Derived,1 - lambda_f.
+Geometry and CG,Total CG to front axle distance (a),a_total,1.46025,m,Derived,a = L*(1-lambda_f); distance from total CG to front axle.
+Geometry and CG,Total CG to rear axle distance (b),b_total,1.48975,m,Derived,b = L*lambda_f; distance from total CG to rear axle.
+Geometry and CG,Total CG x from front axle midpoint,x_CG_total,1.46025,m,Derived,"Datum: front axle centreline x=0, x positive rearwards."
+Geometry and CG,Total CG lateral offset,y_CG_total,0.0,m,Engineering assumption,Symmetric vehicle; CG on longitudinal centreline.
+Geometry and CG,Total CG height above ground,z_CG_total,0.53,m,Engineering assumption,Within reported passenger-car CG-height ranges; low-floor EV assumption.
+Geometry and CG,Sprung body CG x from front axle,x_CG_sprung,1.4554635762,m,Derived,Calculated to preserve total longitudinal CG after placing front/rear unsprung masses at their respective axles.
+Geometry and CG,Sprung body CG height above ground,z_CG_sprung,0.5538631347,m,Derived,Calculated from total CG height and assumed unsprung CG height of 0.30 m.
+Geometry and CG,Sprung CG to front axle distance,a_sprung,1.4554635762,m,Derived,Distance from sprung mass CG to front axle; body-frame front axle x is +a_sprung.
+Geometry and CG,Sprung CG to rear axle distance,b_sprung,1.4945364238,m,Derived,Distance from sprung mass CG to rear axle; body-frame rear axle x is -b_sprung.
+Geometry and CG,Unsprung CG height,z_CG_unsprung,0.3,m,Engineering assumption,Representative wheel/hub/brake/knuckle aggregate CG height.
+Geometry and CG,Front left wheel y coordinate,y_FL,0.81,m,Derived,Half front track; y positive left.
+Geometry and CG,Front right wheel y coordinate,y_FR,-0.81,m,Derived,Half front track; y positive left.
+Geometry and CG,Rear left wheel y coordinate,y_RL,0.805,m,Derived,Half rear track; y positive left.
+Geometry and CG,Rear right wheel y coordinate,y_RR,-0.805,m,Derived,Half rear track; y positive left.
+Geometry and CG,Front axle x in sprung-CG body frame,x_front_axle,1.4554635762,m,Derived,Body x positive forward; sprung CG is origin.
+Geometry and CG,Rear axle x in sprung-CG body frame,x_rear_axle,-1.4945364238,m,Derived,Body x positive forward; sprung CG is origin.
+Mass and inertia,Unsprung mass front-left,m_u_FL,46,kg,Engineering assumption,"Includes wheel/tire, brake, hub/knuckle and associated unsprung hardware."
+Mass and inertia,Unsprung mass front-right,m_u_FR,46,kg,Engineering assumption,Symmetric with front-left.
+Mass and inertia,Unsprung mass rear-left,m_u_RL,48,kg,Engineering assumption,Slightly higher rear corner assembly mass.
+Mass and inertia,Unsprung mass rear-right,m_u_RR,48,kg,Engineering assumption,Symmetric with rear-left.
+Mass and inertia,Sprung-body roll inertia about x,Ixx_s,680,kg*m^2,Scaled research-based assumption,Scaled from published full-vehicle EV/large passenger-car sprung-body inertia data to 1812 kg sprung mass.
+Mass and inertia,Sprung-body pitch inertia about y,Iyy_s,3000,kg*m^2,Scaled research-based assumption,Scaled from published full-vehicle EV/large passenger-car sprung-body inertia data.
+Mass and inertia,Sprung-body yaw inertia about z,Izz_s,3315,kg*m^2,Scaled research-based assumption,Scaled from published full-vehicle EV/large passenger-car sprung-body inertia data.
+Mass and inertia,Sprung-body product inertia Ixy,Ixy_s,0,kg*m^2,Symmetry assumption,Set to zero in nominal symmetric parameterisation; revise if CAD shows significant product of inertia.
+Mass and inertia,Sprung-body product inertia Ixz,Ixz_s,0,kg*m^2,Symmetry assumption,Set to zero initially; not a measured value.
+Mass and inertia,Sprung-body product inertia Iyz,Iyz_s,0,kg*m^2,Symmetry assumption,Set to zero initially; not a measured value.
+Mass and inertia,Wheel rotational inertia FL,Jw_FL,1.6,kg*m^2,Engineering assumption,Effective wheel/tire/brake rotating inertia; validate from component CAD or coast-down tests.
+Mass and inertia,Wheel rotational inertia FR,Jw_FR,1.6,kg*m^2,Engineering assumption,Same nominal as FL.
+Mass and inertia,Wheel rotational inertia RL,Jw_RL,1.6,kg*m^2,Engineering assumption,Same nominal pending rear wheel/brake data.
+Mass and inertia,Wheel rotational inertia RR,Jw_RR,1.6,kg*m^2,Engineering assumption,Same nominal as RL.
+Mass and inertia,Front motor rotor inertia,Jm_f,0.045,kg*m^2,Engineering assumption,Motor-shaft side inertia; do not combine with wheel inertia without gear-ratio reflection.
+Mass and inertia,Rear motor rotor inertia,Jm_r,0.055,kg*m^2,Engineering assumption,Motor-shaft side inertia.
+Suspension,FL wheel rate,k_w_FL,35000,N/m,Research-informed engineering assumption,Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies.
+Suspension,FL wheel-equivalent damping,c_w_FL,2800,N*s/m,Research-informed engineering assumption,Linearised nominal low-speed damping; implement separate compression/rebound maps later.
+Suspension,FL motion ratio (spring/wheel travel),MR_FL,0.92,-,Engineering assumption,Wheel rate = spring rate * motion_ratio^2.
+Suspension,FL physical spring rate,k_spring_FL,41351.6,N/m,Derived,Derived from wheel rate and motion ratio.
+Suspension,FL physical damper coefficient,c_damper_FL,3308.1,N*s/m,Derived,Assumes damper motion ratio equals spring motion ratio.
+Suspension,FR wheel rate,k_w_FR,35000,N/m,Research-informed engineering assumption,Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies.
+Suspension,FR wheel-equivalent damping,c_w_FR,2800,N*s/m,Research-informed engineering assumption,Linearised nominal low-speed damping; implement separate compression/rebound maps later.
+Suspension,FR motion ratio (spring/wheel travel),MR_FR,0.92,-,Engineering assumption,Wheel rate = spring rate * motion_ratio^2.
+Suspension,FR physical spring rate,k_spring_FR,41351.6,N/m,Derived,Derived from wheel rate and motion ratio.
+Suspension,FR physical damper coefficient,c_damper_FR,3308.1,N*s/m,Derived,Assumes damper motion ratio equals spring motion ratio.
+Suspension,RL wheel rate,k_w_RL,37000,N/m,Research-informed engineering assumption,Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies.
+Suspension,RL wheel-equivalent damping,c_w_RL,3000,N*s/m,Research-informed engineering assumption,Linearised nominal low-speed damping; implement separate compression/rebound maps later.
+Suspension,RL motion ratio (spring/wheel travel),MR_RL,0.95,-,Engineering assumption,Wheel rate = spring rate * motion_ratio^2.
+Suspension,RL physical spring rate,k_spring_RL,40997.2,N/m,Derived,Derived from wheel rate and motion ratio.
+Suspension,RL physical damper coefficient,c_damper_RL,3324.1,N*s/m,Derived,Assumes damper motion ratio equals spring motion ratio.
+Suspension,RR wheel rate,k_w_RR,37000,N/m,Research-informed engineering assumption,Wheel-equivalent vertical spring rate per corner; within values used in full-car suspension studies.
+Suspension,RR wheel-equivalent damping,c_w_RR,3000,N*s/m,Research-informed engineering assumption,Linearised nominal low-speed damping; implement separate compression/rebound maps later.
+Suspension,RR motion ratio (spring/wheel travel),MR_RR,0.95,-,Engineering assumption,Wheel rate = spring rate * motion_ratio^2.
+Suspension,RR physical spring rate,k_spring_RR,40997.2,N/m,Derived,Derived from wheel rate and motion ratio.
+Suspension,RR physical damper coefficient,c_damper_RR,3324.1,N*s/m,Derived,Assumes damper motion ratio equals spring motion ratio.
+Suspension,Front axle effective anti-roll stiffness,K_ARB_f,18000,N*m/rad,Engineering assumption,"Equivalent axle roll-stiffness contribution at the sprung body, not bare bar torsional stiffness."
+Suspension,Rear axle effective anti-roll stiffness,K_ARB_r,14000,N*m/rad,Engineering assumption,Equivalent axle roll-stiffness contribution at the sprung body.
+Suspension,Front roll-centre height,h_RC_f,0.08,m,Engineering assumption,Measured from ground at nominal static ride height.
+Suspension,Rear roll-centre height,h_RC_r,0.11,m,Engineering assumption,Measured from ground at nominal static ride height.
+Suspension,Front bump-stop engagement compression,s_bump_f,0.07,m,Engineering assumption,Relative to static ride position.
+Suspension,Rear bump-stop engagement compression,s_bump_r,0.07,m,Engineering assumption,Relative to static ride position.
+Suspension,Maximum front jounce travel,s_jounce_f,0.09,m,Engineering assumption,Hard travel limit relative to static ride position.
+Suspension,Maximum rear jounce travel,s_jounce_r,0.09,m,Engineering assumption,Hard travel limit relative to static ride position.
+Suspension,Maximum front rebound travel,s_rebound_f,0.08,m,Engineering assumption,Droop limit relative to static ride position.
+Suspension,Maximum rear rebound travel,s_rebound_r,0.08,m,Engineering assumption,Droop limit relative to static ride position.
+Suspension,Front bump-stop stiffness,k_bump_f,300000,N/m,Engineering assumption,Progressive force law to be calibrated; initial linear stiffness after engagement.
+Suspension,Rear bump-stop stiffness,k_bump_r,300000,N/m,Engineering assumption,Progressive force law to be calibrated.
+Suspension,Front rebound-stop stiffness,k_rebound_f,180000,N/m,Engineering assumption,Effective stiffness after rebound-stop engagement.
+Suspension,Rear rebound-stop stiffness,k_rebound_r,180000,N/m,Engineering assumption,Effective stiffness after rebound-stop engagement.
+Suspension,Suspension seal/friction force per corner,F_susp_fric,40,N,Engineering assumption,Simple Coulomb friction baseline; consider Dahl model only if required.
+Suspension,Front static camber,gamma_f0,-0.5,deg,Engineering assumption,Nominal road-wheel camber at static ride height.
+Suspension,Rear static camber,gamma_r0,-1.0,deg,Engineering assumption,Nominal road-wheel camber at static ride height.
+Suspension,Front static toe per wheel,toe_f0,0.0,deg,Engineering assumption,Zero nominal toe for baseline.
+Suspension,Rear static toe-in per wheel,toe_r0,0.1,deg,Engineering assumption,Positive value denotes toe-in by project convention; sign must be frozen in code.
+Tires,Tire size,tire_size,245/40 R20,-,Public reference anchor,"Size exists in Hyundai IONIQ 6 technical data; used as a plausible tire class, not an OEM-specific fitted tire."
+Tires,Nominal tire width,w_tire,0.245,m,Public reference anchor,From 245/40 tire designation.
+Tires,Rim diameter,D_rim,0.508,m,Derived,20 inches * 0.0254.
+Tires,Unloaded tire radius,R_unloaded,0.352,m,Derived,(20 in rim diameter + 2*0.40*245 mm)/2.
+Tires,Effective rolling radius,R_eff,0.338,m,Engineering assumption,Loaded/dynamic rolling radius; use for kinematics and torque-to-force conversion.
+Tires,Vertical stiffness per tire,k_tz,270000,N/m,Research-informed assumption,Close to 269 N/mm (269 kN/m) reported in a 2025 German vehicle-field study.
+Tires,Vertical damping per tire,c_tz,150,N*s/m,Engineering assumption,Linear vertical damping placeholder.
+Tires,Longitudinal slip stiffness per tire,C_kappa,100000,N/slip,Engineering assumption,Initial linear slope; slip is dimensionless.
+Tires,Lateral cornering stiffness per tire,C_alpha,70000,N/rad,Engineering assumption,Initial linear-region cornering stiffness; tune against chosen tire data.
+Tires,Camber thrust coefficient per tire,C_gamma,2500,N/rad,Engineering assumption,Initial linear camber-force coefficient.
+Tires,Pneumatic trail at nominal load,t_p,0.04,m,Engineering assumption,Initial aligning-moment approximation.
+Tires,Longitudinal relaxation length,sigma_x,0.25,m,Engineering assumption,Transient slip-force state parameter.
+Tires,Lateral relaxation length,sigma_y,0.35,m,Engineering assumption,Transient slip-angle-force state parameter.
+Tires,Dry-road friction coefficient,mu_dry,0.95,-,Scenario assumption,Nominal dry asphalt scenario; not a guaranteed road value.
+Tires,Wet-road friction coefficient,mu_wet,0.65,-,Scenario assumption,Wet asphalt scenario.
+Tires,Snow friction coefficient,mu_snow,0.3,-,Scenario assumption,Packed snow scenario.
+Tires,Ice friction coefficient,mu_ice,0.1,-,Scenario assumption,Low-grip ice scenario.
+Tires,Tire model initial level,tire_model_level,Linear combined-slip + friction ellipse,-,Design decision,"Start with transparent force law; move to Fiala/brush, then Magic Formula after parameter availability."
+Steering,Steering ratio,i_steer,15.0,-,Engineering assumption,Steering-wheel angle / average road-wheel angle near centre.
+Steering,Maximum steering wheel angle,delta_sw_max,540,deg,Engineering assumption,Mechanical input clamp about centre.
+Steering,Maximum road-wheel angle,delta_road_max,35,deg,Engineering assumption,Road-wheel angle clamp; Ackermann applied to individual front wheels.
+Steering,Maximum road-wheel steering rate,delta_dot_max,0.6,rad/s,Engineering assumption,Actuator rate limit.
+Steering,Steering actuator time constant,tau_steer,0.08,s,Engineering assumption,First-order actuator response placeholder.
+Steering,Caster angle,caster,6.5,deg,Engineering assumption,Nominal front suspension alignment.
+Steering,KPI / steering-axis inclination,KPI,12.0,deg,Engineering assumption,Nominal front steering geometry.
+Steering,Mechanical trail,trail_mech,0.03,m,Engineering assumption,Initial steering self-aligning geometry parameter.
+Steering,Scrub radius,scrub_radius,0.01,m,Engineering assumption,Positive sign convention to be frozen.
+Powertrain,Drivetrain architecture,drive_architecture,Dual motor AWD; front + rear motor; open differential per axle,-,Design decision,"Provides front/rear torque distribution, not direct left/right motor torque vectoring."
+Powertrain,Front motor peak mechanical power,P_motor_front_peak,90000,W,Engineering assumption,Nominal dual-motor AWD performance class.
+Powertrain,Front motor continuous mechanical power,P_motor_front_cont,55000,W,Engineering assumption,Thermal continuous rating placeholder.
+Powertrain,Front motor peak torque,T_motor_front_peak,200,N*m,Engineering assumption,Peak low-speed torque at motor shaft.
+Powertrain,Front motor maximum regenerative torque,T_motor_front_regen,160,N*m,Engineering assumption,Magnitude of negative motor torque; sign convention: regenerative torque is negative.
+Powertrain,Front motor base speed,n_motor_front_base,4297.2,rpm,Derived,Base speed from peak power / peak torque.
+Powertrain,Front motor maximum speed,n_motor_front_max,16000,rpm,Engineering assumption,Mechanical speed limit.
+Powertrain,Front gear reduction ratio,i_gear_front,9.0,-,Engineering assumption,Fixed single-speed reduction.
+Powertrain,Front gear efficiency,eta_gear_front,0.97,-,Engineering assumption,Motoring/recovery gear efficiency approximation.
+Powertrain,Front motor/inverter motoring efficiency,eta_mot_front,0.94,-,Engineering assumption,Constant-efficiency first approximation; replace with speed/torque map.
+Powertrain,Front motor/inverter regenerative efficiency,eta_regen_front,0.9,-,Engineering assumption,Constant-efficiency first approximation; replace with map.
+Powertrain,Rear motor peak mechanical power,P_motor_rear_peak,135000,W,Engineering assumption,Nominal dual-motor AWD performance class.
+Powertrain,Rear motor continuous mechanical power,P_motor_rear_cont,85000,W,Engineering assumption,Thermal continuous rating placeholder.
+Powertrain,Rear motor peak torque,T_motor_rear_peak,280,N*m,Engineering assumption,Peak low-speed torque at motor shaft.
+Powertrain,Rear motor maximum regenerative torque,T_motor_rear_regen,220,N*m,Engineering assumption,Magnitude of negative motor torque; sign convention: regenerative torque is negative.
+Powertrain,Rear motor base speed,n_motor_rear_base,4604.1,rpm,Derived,Base speed from peak power / peak torque.
+Powertrain,Rear motor maximum speed,n_motor_rear_max,16000,rpm,Engineering assumption,Mechanical speed limit.
+Powertrain,Rear gear reduction ratio,i_gear_rear,9.0,-,Engineering assumption,Fixed single-speed reduction.
+Powertrain,Rear gear efficiency,eta_gear_rear,0.97,-,Engineering assumption,Motoring/recovery gear efficiency approximation.
+Powertrain,Rear motor/inverter motoring efficiency,eta_mot_rear,0.94,-,Engineering assumption,Constant-efficiency first approximation; replace with speed/torque map.
+Powertrain,Rear motor/inverter regenerative efficiency,eta_regen_rear,0.9,-,Engineering assumption,Constant-efficiency first approximation; replace with map.
+Battery,Battery architecture,battery_architecture,800-V-class lithium-ion pack,-,Reference-class assumption,Chosen to pair with a contemporary 84-kWh dual-motor EV class; not an OEM battery model.
+Battery,Nominal pack voltage,V_pack_nom,700,V,Engineering assumption,800-V-class platform nominal value.
+Battery,Open-circuit voltage at 0% SOC,OCV_0,620,V,Engineering assumption,Simple model breakpoint; calibrate to cell/pack OCV-SOC curve.
+Battery,Open-circuit voltage at 50% SOC,OCV_50,713,V,Engineering assumption,Simple piecewise-linear OCV curve breakpoint.
+Battery,Open-circuit voltage at 100% SOC,OCV_100,806,V,Engineering assumption,Simple model breakpoint; calibrate to actual pack.
+Battery,Pack capacity,Q_pack,120,Ah,Engineering assumption,At 700 V nominal gives approximately 84 kWh nominal energy.
+Battery,Nominal pack energy,E_pack_nom,84,kWh,Public reference anchor / assumption,84-kWh class is listed for Hyundai IONIQ 6; 700 V x 120 Ah is approximately 84 kWh.
+Battery,Pack internal resistance at 25 C,R0_25,0.035,ohm,Engineering assumption,Equivalent pack resistance for initial Thevenin model.
+Battery,Resistance temperature coefficient,alpha_R,0.006,1/K,Engineering assumption,First-order temperature coefficient.
+Battery,Maximum discharge current,I_discharge_max,360,A,Engineering assumption,Current cap; at 700 V equals 252 kW before voltage sag.
+Battery,Maximum charge current,I_charge_max,200,A,Engineering assumption,Regenerative/charging current cap.
+Battery,Maximum terminal discharge power,P_discharge_max,250000,W,Engineering assumption,Shared across both motors; also constrained by current and voltage.
+Battery,Maximum terminal charge power,P_charge_max,140000,W,Engineering assumption,Shared regenerative acceptance limit; also constrained by current and SOC/temperature.
+Battery,Battery thermal capacity,C_th_pack,450000,J/K,Engineering assumption,Lumped full-pack heat capacity.
+Battery,Battery cooling coefficient,UA_pack,100,W/K,Engineering assumption,Lumped thermal rejection coefficient.
+Battery,Initial battery temperature,T_pack_init,25,degC,Simulation initial condition,Nominal ambient-soaked test start.
+Battery,Battery ambient temperature,T_ambient,25,degC,Simulation initial condition,Baseline; parameterise hot/cold ambient scenarios separately.
+Battery,Initial SOC,SOC_init,0.8,fraction,Simulation initial condition,Nominal test start.
+Battery,Operating SOC minimum,SOC_min,0.05,fraction,Engineering assumption,"Operating envelope, not electrochemical absolute limit."
+Battery,Operating SOC maximum,SOC_max,0.95,fraction,Engineering assumption,"Operating envelope, not electrochemical absolute limit."
+Battery,Thermal derating onset,T_derate_start,50,degC,Engineering assumption,Begin charge/discharge derating.
+Battery,Thermal safe threshold,T_safe,60,degC,Engineering assumption,Simulation supervisory threshold; requires calibration.
+Battery,Auxiliary electrical load,P_aux,1500,W,Engineering assumption,Vehicle low-voltage and accessory load.
+Brakes,Front friction brake maximum torque per wheel,T_brake_f_max,3000,N*m,Engineering assumption,Wheel-side brake torque maximum per front corner.
+Brakes,Rear friction brake maximum torque per wheel,T_brake_r_max,2400,N*m,Engineering assumption,Wheel-side brake torque maximum per rear corner.
+Brakes,Nominal front brake bias,beta_brake_f,0.62,fraction,Engineering assumption,Baseline hydraulic bias; dynamic ABS allocation may change individual wheel torque.
+Brakes,Nominal rear brake bias,beta_brake_r,0.38,fraction,Derived,1 - front brake bias.
+Brakes,Brake actuator time constant,tau_brake,0.03,s,Engineering assumption,First-order pressure/torque response placeholder.
+Brakes,Brake torque slew-rate limit,dT_brake_max,20000,N*m/s,Engineering assumption,Per-wheel command rate limit.
+Aerodynamics,Drag coefficient,Cd,0.23,-,Engineering assumption,Low-drag sedan class; use wind-tunnel/CAD data when available.
+Aerodynamics,Frontal area,A_front,2.35,m^2,Engineering assumption,Nominal sedan frontal area.
+Aerodynamics,Air density,rho_air,1.225,kg/m^3,Standard atmosphere,At approximately 15 C and sea level.
+Aerodynamics,Lift coefficient,Cl,0.05,-,Engineering assumption,Small positive lift; negative Cl would represent downforce.
+Aerodynamics,Aerodynamic centre height,z_aero,0.45,m,Engineering assumption,Used to calculate pitch moment from aero forces.
+Environment,Dry asphalt friction,mu_road_dry,0.95,-,Scenario assumption,Nominal baseline road.
+Environment,Wet asphalt friction,mu_road_wet,0.65,-,Scenario assumption,Low-friction scenario.
+Environment,Packed snow friction,mu_road_snow,0.3,-,Scenario assumption,Very low-friction scenario.
+Environment,Ice friction,mu_road_ice,0.1,-,Scenario assumption,Severe low-friction scenario.
+Environment,Road grade test range,grade_range,"[-0.15, 0.15]",fraction,Scenario assumption,-15% to +15% longitudinal grade.
+Environment,Road bank test range,bank_range,"[-8, 8]",deg,Scenario assumption,-8 to +8 degrees.
+Environment,Nominal road roughness class,road_class_nominal,ISO 8608 Class B,-,Scenario assumption,Use deterministic bump/pothole profiles plus stochastic class B baseline.
+Simulation and sampling,Physics integration step,dt_physics,0.001,s,Design target,1 ms initial fixed substep; verify convergence for wheel-hop/suspension modes.
+Simulation and sampling,Motion supervisor update period,dt_control,0.01,s,Design target,10 ms logical period (100 Hz); wall-clock timing must be measured on QNX.
+Simulation and sampling,Plant output/log rate,f_log,100,Hz,Design target,Log every control step unless a higher-rate diagnostic capture is selected.
+Simulation and sampling,IMU sample rate,f_IMU,200,Hz,Design target,Six-axis accelerometer/gyro simulation.
+Simulation and sampling,Wheel speed sample rate,f_wheel,200,Hz,Design target,Four individual wheel speeds.
+Simulation and sampling,Suspension travel sample rate,f_susp,200,Hz,Design target,Four corner travel sensors.
+Simulation and sampling,Steering feedback sample rate,f_steer,200,Hz,Design target,Steering wheel and road-wheel position feedback.
+Simulation and sampling,Motor feedback sample rate,f_motor,200,Hz,Design target,Front and rear motor speed/torque/temperature feedback.
+Simulation and sampling,Battery feedback sample rate,f_battery,100,Hz,Design target,Pack voltage/current/SOC/temperature.
+Simulation and sampling,Brake feedback sample rate,f_brake,200,Hz,Design target,Four brake pressure/torque feedback channels.
+Simulation and sampling,Integrator,integrator,Fixed-step RK4 (initial choice),-,Design decision,"Compare against semi-implicit integration for energy drift, numerical stability and execution cost."
+Sensor model,IMU accelerometer white-noise sigma,sigma_accel,0.02,m/s^2,Engineering assumption,Per axis; add bias random walk in later sensor-fault studies.
+Sensor model,IMU gyro white-noise sigma,sigma_gyro,0.1,deg/s,Engineering assumption,Per axis; plus configurable bias.
+Sensor model,IMU accel bias magnitude,bias_accel,0.05,m/s^2,Engineering assumption,Initial fixed bias per axis; scenario-seeded.
+Sensor model,IMU gyro bias magnitude,bias_gyro,0.05,deg/s,Engineering assumption,Initial fixed bias per axis; scenario-seeded.
+Sensor model,Wheel speed noise sigma,sigma_wheel,0.2,rad/s,Engineering assumption,Independent per corner.
+Sensor model,Suspension travel noise sigma,sigma_susp,0.0005,m,Engineering assumption,0.5 mm standard deviation.
+Sensor model,Steering angle noise sigma,sigma_steer,0.1,deg,Engineering assumption,Road-wheel angle equivalent unless interface specifies steering-wheel angle.
+Sensor model,Motor torque feedback noise sigma,sigma_motor_torque,2.0,N*m,Engineering assumption,Per motor shaft torque.
+Sensor model,Brake pressure feedback noise sigma,sigma_brake,0.5,bar,Engineering assumption,Per wheel brake pressure equivalent.
+Sensor model,Pack voltage noise sigma,sigma_voltage,1.0,V,Engineering assumption,Pack terminal voltage.
+Sensor model,Pack current noise sigma,sigma_current,2.0,A,Engineering assumption,"Signed current; positive discharge, negative charge."
+Sensor model,SOC noise sigma,sigma_SOC,0.01,fraction,Engineering assumption,1 percentage point standard deviation; tune to estimator representation.
+Sensor model,Battery temperature noise sigma,sigma_temp,0.5,degC,Engineering assumption,Pack temperature signal.
+Derived validation checks,total_mass_kg,total_mass_kg,2000,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,sprung_mass_kg,sprung_mass_kg,1812,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,unsprung_mass_kg,unsprung_mass_kg,188,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,mass_closure_kg,mass_closure_kg,2000,kg,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,wheelbase_closure_m,wheelbase_closure_m,2.95,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,static_front_axle_load_fraction,static_front_axle_load_fraction,0.505,-,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,static_rear_axle_load_fraction,static_rear_axle_load_fraction,0.495,-,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,static_front_axle_load_N,static_front_axle_load_N,9908.1,N,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,static_rear_axle_load_N,static_rear_axle_load_N,9711.9,N,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,static_FL_FR_load_N_each,static_FL_FR_load_N_each,4954.05,N,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,static_RL_RR_load_N_each,static_RL_RR_load_N_each,4855.95,N,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,sprung_CG_x_from_front_axle_m,sprung_CG_x_from_front_axle_m,1.4554635761589405,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,sprung_CG_height_m,sprung_CG_height_m,0.5538631346578367,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,nominal_pack_energy_kWh_from_VQ,nominal_pack_energy_kWh_from_VQ,84.0,kWh,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,front_motor_base_speed_rpm,front_motor_base_speed_rpm,4297.2,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,rear_motor_base_speed_rpm,rear_motor_base_speed_rpm,4604.1,m,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,front_heave_spring_pair_rate_N_per_m,front_heave_spring_pair_rate_N_per_m,70000,N,Derived check,Sanity-check value calculated from the selected nominal parameter set.
+Derived validation checks,rear_heave_spring_pair_rate_N_per_m,rear_heave_spring_pair_rate_N_per_m,74000,N,Derived check,Sanity-check value calculated from the selected nominal parameter set.
