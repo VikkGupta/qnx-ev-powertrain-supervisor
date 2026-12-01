@@ -87,7 +87,54 @@ void ev14_powertrain_state_init(ev14_powertrain_state_t *s,
 
 int ev14_powertrain_params_validate(const ev14_powertrain_params_t *p)
 {
-    if (p == NULL) return 0;
+    const double values[] = {
+        p ? p->pack_nominal_voltage_v : 0.0, p ? p->ocv_0_v : 0.0,
+        p ? p->ocv_50_v : 0.0, p ? p->ocv_100_v : 0.0,
+        p ? p->capacity_ah : 0.0, p ? p->resistance_25c_ohm : 0.0,
+        p ? p->resistance_temp_coeff_per_k : 0.0,
+        p ? p->max_discharge_current_a : 0.0, p ? p->max_charge_current_a : 0.0,
+        p ? p->max_discharge_power_w : 0.0, p ? p->max_charge_power_w : 0.0,
+        p ? p->thermal_capacity_j_per_k : 0.0, p ? p->cooling_ua_w_per_k : 0.0,
+        p ? p->initial_temperature_c : 0.0, p ? p->ambient_temperature_c : 0.0,
+        p ? p->initial_soc_0_1 : 0.0, p ? p->min_soc_0_1 : 0.0,
+        p ? p->max_soc_0_1 : 0.0, p ? p->thermal_derate_start_c : 0.0,
+        p ? p->thermal_safe_c : 0.0, p ? p->auxiliary_power_w : 0.0,
+        p ? p->front_peak_power_w : 0.0, p ? p->front_continuous_power_w : 0.0,
+        p ? p->front_peak_torque_nm : 0.0, p ? p->front_regen_torque_nm : 0.0,
+        p ? p->front_max_speed_radps : 0.0, p ? p->front_gear_ratio : 0.0,
+        p ? p->front_gear_efficiency : 0.0, p ? p->front_motor_efficiency : 0.0,
+        p ? p->front_regen_efficiency : 0.0,
+        p ? p->rear_peak_power_w : 0.0, p ? p->rear_continuous_power_w : 0.0,
+        p ? p->rear_peak_torque_nm : 0.0, p ? p->rear_regen_torque_nm : 0.0,
+        p ? p->rear_max_speed_radps : 0.0, p ? p->rear_gear_ratio : 0.0,
+        p ? p->rear_gear_efficiency : 0.0, p ? p->rear_motor_efficiency : 0.0,
+        p ? p->rear_regen_efficiency : 0.0,
+        p ? p->front_brake_max_nm : 0.0, p ? p->rear_brake_max_nm : 0.0,
+        p ? p->front_brake_bias : 0.0, p ? p->brake_actuator_tau_s : 0.0,
+        p ? p->brake_torque_slew_nmps : 0.0
+    };
+    if (p == NULL || !isfinite(values[0])) return 0;
+    {
+        size_t i;
+        for (i = 0; i < sizeof(values) / sizeof(values[0]); ++i)
+            if (!isfinite(values[i])) return 0;
+    }
+    if (!(p->pack_nominal_voltage_v >= 100.0 && p->pack_nominal_voltage_v <= 1500.0 &&
+          p->ocv_0_v >= 100.0 && p->ocv_100_v <= 1500.0 &&
+          p->capacity_ah > 0.0 && p->capacity_ah <= 2000.0 &&
+          p->resistance_25c_ohm >= 0.001 && p->resistance_25c_ohm <= 0.5 &&
+          p->resistance_temp_coeff_per_k >= 0.0 && p->resistance_temp_coeff_per_k <= 0.05 &&
+          p->max_discharge_current_a > 0.0 && p->max_discharge_current_a <= 5000.0 &&
+          p->max_charge_current_a > 0.0 && p->max_charge_current_a <= 5000.0 &&
+          p->max_discharge_power_w > 0.0 && p->max_discharge_power_w <= 1.0e7 &&
+          p->max_charge_power_w > 0.0 && p->max_charge_power_w <= 1.0e7 &&
+          p->thermal_capacity_j_per_k > 0.0 && p->thermal_capacity_j_per_k <= 1.0e8 &&
+          p->cooling_ua_w_per_k >= 0.0 && p->cooling_ua_w_per_k <= 1.0e6 &&
+          p->initial_temperature_c >= -80.0 && p->initial_temperature_c <= 150.0 &&
+          p->ambient_temperature_c >= -80.0 && p->ambient_temperature_c <= 100.0 &&
+          p->initial_soc_0_1 >= 0.0 && p->initial_soc_0_1 <= 1.0 &&
+          p->thermal_derate_start_c >= -40.0 && p->thermal_safe_c <= 150.0 &&
+          p->auxiliary_power_w >= 0.0 && p->auxiliary_power_w <= 100000.0)) return 0;
     if (!(p->pack_nominal_voltage_v > 0.0 && p->ocv_0_v > 0.0 &&
           p->ocv_50_v > p->ocv_0_v && p->ocv_100_v > p->ocv_50_v &&
           p->capacity_ah > 0.0 && p->resistance_25c_ohm > 0.0 &&
@@ -96,7 +143,8 @@ int ev14_powertrain_params_validate(const ev14_powertrain_params_t *p)
           p->max_discharge_power_w > 0.0 && p->max_charge_power_w > 0.0 &&
           p->thermal_capacity_j_per_k > 0.0 && p->cooling_ua_w_per_k >= 0.0 &&
           p->max_soc_0_1 > p->min_soc_0_1 && p->min_soc_0_1 >= 0.0 &&
-          p->max_soc_0_1 <= 1.0 && p->thermal_safe_c > p->thermal_derate_start_c &&
+          p->max_soc_0_1 <= 1.0 && p->initial_soc_0_1 >= p->min_soc_0_1 &&
+          p->initial_soc_0_1 <= p->max_soc_0_1 && p->thermal_safe_c > p->thermal_derate_start_c &&
           p->auxiliary_power_w >= 0.0 &&
           p->front_peak_power_w > 0.0 && p->front_continuous_power_w > 0.0 &&
           p->front_peak_torque_nm > 0.0 && p->front_regen_torque_nm > 0.0 &&
@@ -112,7 +160,15 @@ int ev14_powertrain_params_validate(const ev14_powertrain_params_t *p)
           p->rear_regen_efficiency > 0.0 && p->rear_regen_efficiency <= 1.0 &&
           p->front_brake_max_nm > 0.0 && p->rear_brake_max_nm > 0.0 &&
           p->front_brake_bias > 0.0 && p->front_brake_bias < 1.0 &&
-          p->brake_actuator_tau_s > 0.0 && p->brake_torque_slew_nmps > 0.0)) return 0;
+          p->brake_actuator_tau_s > 0.0 && p->brake_actuator_tau_s <= 10.0 &&
+          p->brake_torque_slew_nmps > 0.0 && p->brake_torque_slew_nmps <= 1.0e7 &&
+          p->front_peak_power_w <= 1.0e7 && p->front_continuous_power_w <= p->front_peak_power_w &&
+          p->front_peak_torque_nm <= 1.0e6 && p->front_regen_torque_nm <= 1.0e6 &&
+          p->front_max_speed_radps <= 1.0e5 && p->front_gear_ratio <= 100.0 &&
+          p->rear_peak_power_w <= 1.0e7 && p->rear_continuous_power_w <= p->rear_peak_power_w &&
+          p->rear_peak_torque_nm <= 1.0e6 && p->rear_regen_torque_nm <= 1.0e6 &&
+          p->rear_max_speed_radps <= 1.0e5 && p->rear_gear_ratio <= 100.0 &&
+          p->front_brake_max_nm <= 1.0e6 && p->rear_brake_max_nm <= 1.0e6)) return 0;
     return 1;
 }
 
@@ -200,6 +256,14 @@ int ev14_powertrain_step(const ev14_powertrain_params_t *p,
     int i;
 
     if (!ev14_powertrain_params_validate(p) || s == NULL || o == NULL ||
+        !isfinite(s->soc_0_1) || s->soc_0_1 < p->min_soc_0_1 || s->soc_0_1 > p->max_soc_0_1 ||
+        !isfinite(s->battery_temperature_c) || s->battery_temperature_c < -80.0 || s->battery_temperature_c > 150.0 ||
+        !isfinite(s->previous_brake_torque_nm[0]) || !isfinite(s->previous_brake_torque_nm[1]) ||
+        !isfinite(s->previous_brake_torque_nm[2]) || !isfinite(s->previous_brake_torque_nm[3]) ||
+        s->previous_brake_torque_nm[0] < 0.0 || s->previous_brake_torque_nm[0] > p->front_brake_max_nm ||
+        s->previous_brake_torque_nm[1] < 0.0 || s->previous_brake_torque_nm[1] > p->front_brake_max_nm ||
+        s->previous_brake_torque_nm[2] < 0.0 || s->previous_brake_torque_nm[2] > p->rear_brake_max_nm ||
+        s->previous_brake_torque_nm[3] < 0.0 || s->previous_brake_torque_nm[3] > p->rear_brake_max_nm ||
         !isfinite(dt) || dt <= 0.0 || dt > 0.1 ||
         !isfinite(accelerator) || accelerator < 0.0 || accelerator > 1.0 ||
         !isfinite(brake) || brake < 0.0 || brake > 1.0 ||

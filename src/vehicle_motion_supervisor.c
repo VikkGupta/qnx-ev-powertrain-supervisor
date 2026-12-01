@@ -1,18 +1,51 @@
 #include "vehicle_motion_system.h"
 
+#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static double parse_or_default(const char *arg, double fallback)
+static int parse_finite_double(const char *arg, double *out)
 {
     char *end = NULL;
     double value;
-    if (arg == NULL) return fallback;
+    if (arg == NULL || out == NULL || *arg == '\0') return 0;
+    errno = 0;
     value = strtod(arg, &end);
-    if (end == arg || *end != '\0' || !isfinite(value)) return fallback;
-    return value;
+    if (end == arg || end == NULL || *end != '\0' || errno == ERANGE || !isfinite(value)) return 0;
+    *out = value;
+    return 1;
+}
+
+static int parse_arguments(int argc, char **argv,
+                           double *duration_s, double *initial_speed_kph,
+                           double *steering_deg, double *accelerator,
+                           double *brake, double *road_mu)
+{
+    double *outputs[6] = {
+        duration_s, initial_speed_kph, steering_deg,
+        accelerator, brake, road_mu
+    };
+    const double defaults[6] = {10.0, 40.0, 2.0, 0.35, 0.0, 0.95};
+    int i;
+
+    if (argc < 1 || argc > 7) return 0;
+    for (i = 0; i < 6; ++i) {
+        if (outputs[i] == NULL) return 0;
+        if (i + 1 < argc) {
+            if (!parse_finite_double(argv[i + 1], outputs[i])) return 0;
+        } else {
+            *outputs[i] = defaults[i];
+        }
+    }
+
+    return isfinite(*duration_s) && *duration_s >= 0.01 && *duration_s <= 120.0 &&
+           isfinite(*initial_speed_kph) && *initial_speed_kph >= 0.0 && *initial_speed_kph <= 250.0 &&
+           isfinite(*steering_deg) && fabs(*steering_deg) <= 35.0 &&
+           isfinite(*accelerator) && *accelerator >= 0.0 && *accelerator <= 1.0 &&
+           isfinite(*brake) && *brake >= 0.0 && *brake <= 1.0 &&
+           isfinite(*road_mu) && *road_mu >= 0.05 && *road_mu <= 1.5;
 }
 
 int main(int argc, char **argv)
@@ -20,22 +53,16 @@ int main(int argc, char **argv)
     vehicle_motion_system_t system;
     vehicle_motion_input_t input;
     vehicle_motion_telemetry_t telemetry;
-    double duration_s = (argc > 1) ? parse_or_default(argv[1], 10.0) : 10.0;
-    double initial_speed_kph = (argc > 2) ? parse_or_default(argv[2], 40.0) : 40.0;
-    double steering_deg = (argc > 3) ? parse_or_default(argv[3], 2.0) : 2.0;
-    double accelerator = (argc > 4) ? parse_or_default(argv[4], 0.35) : 0.35;
-    double brake = (argc > 5) ? parse_or_default(argv[5], 0.0) : 0.0;
-    double road_mu = (argc > 6) ? parse_or_default(argv[6], 0.95) : 0.95;
+    double duration_s, initial_speed_kph, steering_deg, accelerator, brake, road_mu;
     double elapsed = 0.0;
     double speed_kph;
     unsigned long rows = 0ul;
     int rc;
 
-    if (duration_s <= 0.0 || duration_s > 120.0 || initial_speed_kph < 0.0 ||
-        accelerator < 0.0 || accelerator > 1.0 || brake < 0.0 || brake > 1.0 ||
-        road_mu <= 0.0 || road_mu > 1.5 || fabs(steering_deg) > 35.0) {
+    if (!parse_arguments(argc, argv, &duration_s, &initial_speed_kph,
+                         &steering_deg, &accelerator, &brake, &road_mu)) {
         fprintf(stderr,
-          "Usage: vehicle_motion_system [duration_s<=120] [initial_speed_kph] [steering_deg] [accelerator_0_1] [brake_0_1] [road_mu]\n");
+          "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\n");
         return 2;
     }
 
@@ -47,6 +74,7 @@ int main(int argc, char **argv)
     }
     vehicle_motion_input_default(&input, &system.vehicle_params);
     input.steering_angle_rad = steering_deg * EV14_DEG_TO_RAD;
+    input.steering_target_angle_rad = input.steering_angle_rad;
     input.accelerator_0_1 = accelerator;
     input.brake_0_1 = brake;
     input.road_friction = road_mu;

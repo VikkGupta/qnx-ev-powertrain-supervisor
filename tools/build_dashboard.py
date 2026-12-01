@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = ROOT / "dashboard" / "QNX_v0.4.3_Integrated_Dashboard.template.html"
-OUTPUT = ROOT / "dashboard" / "QNX_v0.4.3_Integrated_Dashboard.html"
-CSV = ROOT / "results" / "raw" / "v043_host_reference.csv"
+TEMPLATE = ROOT / "dashboard" / "QNX_v0.4.4_Integrated_Dashboard.template.html"
+OUTPUT = ROOT / "dashboard" / "QNX_v0.4.4_Integrated_Dashboard.html"
+CSV = ROOT / "results" / "raw" / "v044_host_reference.csv"
 TOKEN = "__DEMO_CSV_JSON__"
 
 
@@ -18,7 +18,7 @@ def main() -> int:
     if template.count(TOKEN) != 1:
         raise SystemExit(f"Expected exactly one {TOKEN} placeholder in {TEMPLATE}")
     if not csv_text.startswith("schema_version,time_s,sequence,"):
-        raise SystemExit("Reference CSV does not match the v0.4.3 telemetry contract")
+        raise SystemExit("Reference CSV does not match the v0.4.4 telemetry contract")
     output = template.replace(TOKEN, json.dumps(csv_text, ensure_ascii=False))
     OUTPUT.write_text(output, encoding="utf-8")
     print(f"Dashboard generated: {OUTPUT.relative_to(ROOT)} ({OUTPUT.stat().st_size:,} bytes)")

@@ -44,21 +44,20 @@ int ev14_supervisor_update(ev14_supervisor_state_t *s,
     double soc_delta_expected;
     uint32_t flags = 0u;
     int was_initialized;
-    if (s == NULL || p == NULL || m == NULL || r == NULL) return -1;
+    if (s == NULL || p == NULL || m == NULL || r == NULL ||
+        !ev14_powertrain_params_validate(p) ||
+        !isfinite(s->observer_temperature_c) ||
+        !isfinite(s->previous_soc_0_1) ||
+        !isfinite(m->dt_s) || m->dt_s <= 0.0 || m->dt_s > 0.1 ||
+        !isfinite(m->battery_soc_0_1) || m->battery_soc_0_1 < p->min_soc_0_1 || m->battery_soc_0_1 > p->max_soc_0_1 ||
+        !isfinite(m->battery_voltage_v) || m->battery_voltage_v <= 0.0 || m->battery_voltage_v > 1500.0 ||
+        !isfinite(m->battery_current_a) || fabs(m->battery_current_a) > 5000.0 ||
+        !isfinite(m->battery_terminal_power_w) || fabs(m->battery_terminal_power_w) > 1.0e7 ||
+        !isfinite(m->battery_temperature_reported_c) || m->battery_temperature_reported_c < -80.0 || m->battery_temperature_reported_c > 150.0 ||
+        !isfinite(m->front_motor_mechanical_power_w) || fabs(m->front_motor_mechanical_power_w) > 1.0e7 ||
+        !isfinite(m->rear_motor_mechanical_power_w) || fabs(m->rear_motor_mechanical_power_w) > 1.0e7) return -1;
     memset(r, 0, sizeof(*r));
     r->sequence = m->sequence;
-    if (!isfinite(m->dt_s) || m->dt_s <= 0.0 || m->dt_s > 0.1 ||
-        !isfinite(m->battery_soc_0_1) || m->battery_soc_0_1 < 0.0 || m->battery_soc_0_1 > 1.0 ||
-        !isfinite(m->battery_voltage_v) || m->battery_voltage_v <= 0.0 ||
-        !isfinite(m->battery_current_a) ||
-        !isfinite(m->battery_terminal_power_w) ||
-        !isfinite(m->battery_temperature_reported_c) ||
-        !isfinite(m->front_motor_mechanical_power_w) ||
-        !isfinite(m->rear_motor_mechanical_power_w)) {
-        r->immediate_flags = EV14_INT_INVALID_SAMPLE;
-        return -1;
-    }
-
     was_initialized = (s->initialized != 0u);
     if (!s->initialized) {
         s->initialized = 1u;
@@ -147,7 +146,10 @@ ev14_supervisor_mode_t ev14_supervisor_arbitrate(
     const ev14_motion_assessment_t *motion,
     double temp_c, double soc, const ev14_powertrain_params_t *p)
 {
-    if (integrity == NULL || motion == NULL || p == NULL) return EV14_MODE_SAFE;
+    if (integrity == NULL || motion == NULL || p == NULL ||
+        !ev14_powertrain_params_validate(p) || !isfinite(temp_c) || !isfinite(soc) ||
+        !isfinite(integrity->estimated_temperature_c) ||
+        !isfinite(motion->lateral_accel_mps2) || !isfinite(motion->total_accel_mps2)) return EV14_MODE_SAFE;
     if ((integrity->immediate_flags & (EV14_INT_INVALID_SAMPLE | EV14_INT_OBSERVER_INVALID)) != 0u ||
         (integrity->persistent_flags & (EV14_INT_THERMAL | EV14_INT_VOLTAGE |
          EV14_INT_TERMINAL_POWER | EV14_INT_POWER_CONVERSION | EV14_INT_SOC_CURRENT |

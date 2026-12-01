@@ -1,0 +1,136 @@
+{
+  "release": "0.4.4",
+  "test_type": "host integrated scenario matrix",
+  "evidence_boundary": "Host simulation only; not QNX target or physical-vehicle validation.",
+  "case_count": 4,
+  "cases": [
+    {
+      "name": "nominal_steering_acceleration",
+      "csv_file": "results/scenarios/v044_nominal_steering_acceleration.csv",
+      "arguments": [
+        5,
+        40,
+        2,
+        0.35,
+        0,
+        0.95
+      ],
+      "control_records": 500,
+      "duration_s": 5.0,
+      "final_speed_kph": 73.9563,
+      "initial_soc_pct": 79.99984,
+      "final_soc_pct": 79.88209,
+      "final_battery_temperature_c": 25.00415,
+      "final_mode": "NORMAL",
+      "mode_records": {
+        "NORMAL": 500,
+        "DEGRADED": 0,
+        "SAFE": 0
+      },
+      "motion_verdict_records": {
+        "ACCEPT": 500,
+        "LIMIT": 0,
+        "REJECT": 0
+      },
+      "integrity_flag_records": 0,
+      "run_summary": "Completed 5.000 s (500 control rows, 5000 physics steps), speed=73.956 km/h, SOC=79.882%, pack_T=25.004 C, mode=NORMAL, integrity=0x00000000",
+      "telemetry_validation": "Telemetry validation PASSED: 500 records, 66 columns, t=0.01\u20135 s.\nFinal mode=NORMAL; SOC=79.882%; pack voltage=763.99 V."
+    },
+    {
+      "name": "straight_line_acceleration",
+      "csv_file": "results/scenarios/v044_straight_line_acceleration.csv",
+      "arguments": [
+        5,
+        40,
+        0,
+        0.4,
+        0,
+        0.95
+      ],
+      "control_records": 500,
+      "duration_s": 5.0,
+      "final_speed_kph": 80.4842,
+      "initial_soc_pct": 79.99981,
+      "final_soc_pct": 79.85807,
+      "final_battery_temperature_c": 25.00606,
+      "final_mode": "NORMAL",
+      "mode_records": {
+        "NORMAL": 500,
+        "DEGRADED": 0,
+        "SAFE": 0
+      },
+      "motion_verdict_records": {
+        "ACCEPT": 500,
+        "LIMIT": 0,
+        "REJECT": 0
+      },
+      "integrity_flag_records": 0,
+      "run_summary": "Completed 5.000 s (500 control rows, 5000 physics steps), speed=80.484 km/h, SOC=79.858%, pack_T=25.006 C, mode=NORMAL, integrity=0x00000000",
+      "telemetry_validation": "Telemetry validation PASSED: 500 records, 66 columns, t=0.01\u20135 s.\nFinal mode=NORMAL; SOC=79.858%; pack voltage=762.83 V."
+    },
+    {
+      "name": "straight_line_braking_regeneration",
+      "csv_file": "results/scenarios/v044_straight_line_braking_regeneration.csv",
+      "arguments": [
+        5,
+        80,
+        0,
+        0,
+        0.5,
+        0.95
+      ],
+      "control_records": 500,
+      "duration_s": 5.0,
+      "final_speed_kph": 12.0405,
+      "initial_soc_pct": 80.00042,
+      "final_soc_pct": 80.03306,
+      "final_battery_temperature_c": 25.00185,
+      "final_mode": "NORMAL",
+      "mode_records": {
+        "NORMAL": 500,
+        "DEGRADED": 0,
+        "SAFE": 0
+      },
+      "motion_verdict_records": {
+        "ACCEPT": 500,
+        "LIMIT": 0,
+        "REJECT": 0
+      },
+      "integrity_flag_records": 0,
+      "run_summary": "Completed 5.000 s (500 control rows, 5000 physics steps), speed=12.041 km/h, SOC=80.033%, pack_T=25.002 C, mode=NORMAL, integrity=0x00000000",
+      "telemetry_validation": "Telemetry validation PASSED: 500 records, 66 columns, t=0.01\u20135 s.\nFinal mode=NORMAL; SOC=80.033%; pack voltage=767.14 V."
+    },
+    {
+      "name": "low_friction_turn",
+      "csv_file": "results/scenarios/v044_low_friction_turn.csv",
+      "arguments": [
+        5,
+        30,
+        8,
+        0.2,
+        0,
+        0.3
+      ],
+      "control_records": 500,
+      "duration_s": 5.0,
+      "final_speed_kph": 40.578,
+      "initial_soc_pct": 79.99994,
+      "final_soc_pct": 79.96693,
+      "final_battery_temperature_c": 25.00032,
+      "final_mode": "DEGRADED",
+      "mode_records": {
+        "NORMAL": 0,
+        "DEGRADED": 500,
+        "SAFE": 0
+      },
+      "motion_verdict_records": {
+        "ACCEPT": 0,
+        "LIMIT": 500,
+        "REJECT": 0
+      },
+      "integrity_flag_records": 0,
+      "run_summary": "Completed 5.000 s (500 control rows, 5000 physics steps), speed=40.578 km/h, SOC=79.967%, pack_T=25.000 C, mode=DEGRADED, integrity=0x00000000",
+      "telemetry_validation": "Telemetry validation PASSED: 500 records, 66 columns, t=0.01\u20135 s.\nFinal mode=DEGRADED; SOC=79.967%; pack voltage=767.60 V."
+    }
+  ]
+}

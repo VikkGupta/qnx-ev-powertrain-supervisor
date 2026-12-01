@@ -1,73 +1,36 @@
-# Person A Handoff — v0.4.3 Integrated Vehicle Motion
+# Person A handoff — v0.4.4
 
-## Release position
+## Current release
 
-v0.4.3 combines the 14-DOF vehicle plant, EV14-matched 700 V battery and dual-motor AWD powertrain, actuator shaping, motion feasibility and an independent EV14 battery integrity observer into one integrated executable: `vehicle_motion_system`.
+- Release: `0.4.4`
+- Scope: robustness hardening of the integrated EV14 vehicle-motion system.
+- Nominal vehicle and EV14 powertrain parameters are unchanged from v0.4.3.
+- Original low-voltage v0.4 legacy services remain separate and unchanged.
 
-The host regression contains 141 assertions across six test suites and currently passes. A four-case host manoeuvre matrix (nominal steering/acceleration, straight acceleration, regenerative braking and low-friction turning) is also generated and validated. The brake case slows from 80 to 12.04 km/h with SOC rising to 80.033%; the low-μ turn correctly produces `DEGRADED`/`LIMIT` without battery-integrity flags. The host reference simulation produces 300 rows over 3 s at 100 Hz while integrating the vehicle model at 1 kHz. A parameter consistency check confirms 47 selected C defaults against the EV14 JSON register. The integrated QNX build/runtime still needs to be performed on the user's QNX SDP 8.0 target.
+## Main source changes
 
-## Important parameter separation
+- Complete finite and physical-range checks for EV14 vehicle/powertrain parameter sets.
+- Broad physical bounds for EV14 state and motion-limit validation.
+- Transactional `vehicle_motion_system_step()`: failed steps leave system state and output telemetry unchanged.
+- Consistent API bounds for road-wheel steering, friction, grade, bank and road height.
+- Strict CLI parser rejects NaN, infinity, partial/non-numeric strings and extra arguments.
+- Strict schema-v1 CSV validator checks exact header, row width, schema, enums and known flag masks.
+- Deterministic monkey harness returns a non-zero exit if findings remain.
 
-- New integrated EV14 path: 700 V nominal, 120 Ah, 84 kWh-class, 250 kW discharge / 140 kW charge, front/rear motors 90/135 kW and 200/280 Nm.
-- Legacy v0.4 EVPS path: original 330–380 V, 180 Ah, 65 kW illustrative battery. Left unchanged for regression continuity.
-- Do not use the legacy EVPS powertrain process as the battery controller for the EV14 plant.
+## Host validation
 
-## Build/test
+- 141/141 existing regression assertions passed under GCC and Clang.
+- 49 parameter-register consistency checks passed.
+- Four integrated manoeuvre scenarios passed.
+- C API monkey: 89/89, zero findings.
+- CLI adversarial cases: 11/11 passed.
+- CSV adversarial cases: 11/11 passed.
+- Clang ASan/UBSan and static analysis completed without diagnostics.
 
-Windows host regression in VS 2026 Developer Command Prompt:
+## QNX work remaining
 
-```powershell
-.\build_host_tests.cmd
-```
+The v0.4.3 QNX baseline reproduced eight C API robustness findings. The v0.4.4 code has not yet been built or run on QNX. Use QNX Local Terminal to run `build.cmd`, then `build_qnx_monkey_test.cmd`. Deploy `build/vehicle_motion_monkey` and `build/vehicle_motion_system` to the VMware target. Require the monkey executable to exit 0 with 89/89 checks and zero findings; then run the same manoeuvres and compare the schema-v1 CSV with the host datasets.
 
-GCC/Clang host route:
+## Acceptance boundary
 
-```bash
-./build_host_tests.sh
-```
-
-QNX build in QNX Local Terminal:
-
-```cmd
-build.cmd
-```
-
-Integrated target executable: `build\vehicle_motion_system`.
-
-## QNX target run
-
-```powershell
-scp -o MACs=hmac-sha2-256 .\build\vehicle_motion_system "qnxuser@192.168.12.128:/data/home/qnxuser/"
-ssh -m hmac-sha2-256 qnxuser@192.168.12.128
-```
-
-On QNX:
-
-```sh
-cd /data/home/qnxuser
-chmod 755 vehicle_motion_system
-./vehicle_motion_system 10 40 2 0.35 0 0.95 > vehicle_motion_v043.csv
-wc -l vehicle_motion_v043.csv
-tail -n 2 vehicle_motion_v043.csv
-```
-
-The program writes telemetry to stdout and a concise run summary to stderr. The 10 s run should produce 1 header plus 1,000 data records.
-
-## Dashboard telemetry workflow
-
-1. Run the integrated executable on QNX and create `vehicle_motion_v043.csv`.
-2. From the extracted Windows project folder, run `tools\fetch_qnx_telemetry.ps1` in PowerShell.
-3. Open `dashboard\QNX_v0.4.3_Integrated_Dashboard.html` in Edge/Chrome.
-4. Click **Load QNX CSV** and select `results\raw\qnx_vehicle_motion_v043.csv`.
-
-Dashboard is offline and file-based; it is not a live socket connection.
-
-## Before v0.5
-
-- Confirm v0.4.3 QNX build and target execution.
-- Run nominal, acceleration, braking/regen, steering and low-μ cases.
-- Validate schema on QNX CSV and compare host/QNX output.
-- Review supervisor modes, limits and integrity residuals.
-- Resolve any numerical or physical-model issues and update the test report.
-
-No QNX v0.4.3 test, host/QNX equivalence, hard real-time performance or vehicle validation should be claimed until those checks have actually passed.
+Do not tag/merge v0.4.4 or start v0.5 acceptance until QNX build/runtime and host–QNX correlation evidence are reviewed. This remains a generic simulation model, not an OEM-calibrated, hard-real-time or safety-certified system.

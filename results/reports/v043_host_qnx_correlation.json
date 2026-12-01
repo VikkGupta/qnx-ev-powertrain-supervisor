@@ -1,0 +1,1023 @@
+{
+  "release": "v0.4.3",
+  "comparison_method": "Rows aligned by integer sequence; per-column max absolute error and RMSE; categorical tokens compared literally.",
+  "tolerance_policy": "No pass/fail numeric tolerance is imposed. Review errors against signal scales and intended engineering tolerances.",
+  "scenarios": [
+    {
+      "scenario": "straight_acceleration",
+      "host_file": "C:\\Users\\Vikunt\\Projects\\qnx-ev-powertrain-supervisor\\results\\raw\\host_v043_straight.csv",
+      "qnx_file": "C:\\Users\\Vikunt\\Projects\\qnx-ev-powertrain-supervisor\\results\\raw\\qnx_v043_straight.csv",
+      "host_records": 1000,
+      "qnx_records": 1000,
+      "columns": 66,
+      "sequence_start": 1,
+      "sequence_end": 1000,
+      "numeric_columns_ranked_by_max_error": [
+        {
+          "column": "conversion_residual_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 2.910383e-11,
+          "rmse": 8.059580457014276e-12,
+          "exact_matches": 712
+        },
+        {
+          "column": "roll_rate_degps",
+          "samples_compared": 1000,
+          "max_absolute_error": 7.9381802e-16,
+          "rmse": 1.6247080523857585e-16,
+          "exact_matches": 0
+        },
+        {
+          "column": "roll_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 6.6274529e-17,
+          "rmse": 2.6717135804686198e-17,
+          "exact_matches": 0
+        },
+        {
+          "column": "ay_mps2",
+          "samples_compared": 1000,
+          "max_absolute_error": 4.97379917e-17,
+          "rmse": 8.428995688654878e-18,
+          "exact_matches": 287
+        },
+        {
+          "column": "v_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 3.0736663e-18,
+          "rmse": 9.785371873400156e-19,
+          "exact_matches": 0
+        },
+        {
+          "column": "y_m",
+          "samples_compared": 1000,
+          "max_absolute_error": 2.7346254000000003e-18,
+          "rmse": 9.527535439961033e-19,
+          "exact_matches": 0
+        },
+        {
+          "column": "yaw_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 2.24478916e-18,
+          "rmse": 1.2495728510118415e-18,
+          "exact_matches": 0
+        },
+        {
+          "column": "yaw_rate_degps",
+          "samples_compared": 1000,
+          "max_absolute_error": 2.4236046209999997e-19,
+          "rmse": 2.3249100296521574e-19,
+          "exact_matches": 0
+        },
+        {
+          "column": "soc_current_residual",
+          "samples_compared": 1000,
+          "max_absolute_error": 2.5420000000008605e-21,
+          "rmse": 7.66560694826345e-22,
+          "exact_matches": 309
+        },
+        {
+          "column": "schema_version",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "time_s",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "sequence",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "x_m",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "u_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "w_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "speed_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "ax_mps2",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "az_mps2",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "pitch_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "pitch_rate_degps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FL_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FR_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RL_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RR_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FL_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FR_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RL_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RR_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "steering_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "accelerator_0_1",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "brake_0_1",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "road_mu",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "steering_target_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "requested_front_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "requested_rear_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "applied_front_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "applied_rear_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "front_motor_speed_radps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "rear_motor_speed_radps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "front_motor_mechanical_power_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "rear_motor_mechanical_power_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_soc_pct",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_ocv_V",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_voltage_V",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_current_A",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_terminal_power_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_internal_loss_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_temp_true_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_temp_reported_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "observer_temp_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "thermal_residual_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "voltage_residual_V",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "terminal_power_residual_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "discharge_limit_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "charge_limit_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "actual_regen_wheel_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FL_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FR_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RL_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RR_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "motion_verdict",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        }
+      ],
+      "categorical_checks": [
+        {
+          "column": "powertrain_limit_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "integrity_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "persistent_integrity_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "motion_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "motion_mode",
+          "mismatch_count": 0,
+          "exact_match": true
+        }
+      ],
+      "final_row_summary": {
+        "time_s": {
+          "host": "10",
+          "qnx": "10"
+        },
+        "speed_mps": {
+          "host": "30.314701",
+          "qnx": "30.314701"
+        },
+        "battery_soc_pct": {
+          "host": "79.691956",
+          "qnx": "79.691956"
+        },
+        "battery_voltage_V": {
+          "host": "761.45917",
+          "qnx": "761.45917"
+        },
+        "battery_temp_true_C": {
+          "host": "25.014726",
+          "qnx": "25.014726"
+        },
+        "motion_flags": {
+          "host": "0x00000000",
+          "qnx": "0x00000000"
+        },
+        "motion_verdict": {
+          "host": "0",
+          "qnx": "0"
+        },
+        "motion_mode": {
+          "host": "NORMAL",
+          "qnx": "NORMAL"
+        },
+        "integrity_flags": {
+          "host": "0x00000000",
+          "qnx": "0x00000000"
+        },
+        "persistent_integrity_flags": {
+          "host": "0x00000000",
+          "qnx": "0x00000000"
+        }
+      }
+    },
+    {
+      "scenario": "steering_acceleration",
+      "host_file": "C:\\Users\\Vikunt\\Projects\\qnx-ev-powertrain-supervisor\\results\\raw\\host_v043_turn.csv",
+      "qnx_file": "C:\\Users\\Vikunt\\Projects\\qnx-ev-powertrain-supervisor\\results\\raw\\qnx_v043_turn.csv",
+      "host_records": 1000,
+      "qnx_records": 1000,
+      "columns": 66,
+      "sequence_start": 1,
+      "sequence_end": 1000,
+      "numeric_columns_ranked_by_max_error": [
+        {
+          "column": "conversion_residual_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 2.910383e-11,
+          "rmse": 7.603288558419392e-12,
+          "exact_matches": 691
+        },
+        {
+          "column": "soc_current_residual",
+          "samples_compared": 1000,
+          "max_absolute_error": 3.3879999999976897e-21,
+          "rmse": 1.4009240731577296e-21,
+          "exact_matches": 73
+        },
+        {
+          "column": "schema_version",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "time_s",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "sequence",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "x_m",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "y_m",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "u_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "v_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "w_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "speed_mps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "ax_mps2",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "ay_mps2",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "az_mps2",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "roll_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "pitch_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "yaw_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "roll_rate_degps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "pitch_rate_degps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "yaw_rate_degps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FL_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FR_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RL_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RR_Fz_N",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FL_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FR_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RL_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RR_friction_util",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "steering_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "accelerator_0_1",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "brake_0_1",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "road_mu",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "steering_target_deg",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "requested_front_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "requested_rear_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "applied_front_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "applied_rear_motor_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "front_motor_speed_radps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "rear_motor_speed_radps",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "front_motor_mechanical_power_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "rear_motor_mechanical_power_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_soc_pct",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_ocv_V",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_voltage_V",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_current_A",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_terminal_power_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_internal_loss_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_temp_true_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "battery_temp_reported_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "observer_temp_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "thermal_residual_C",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "voltage_residual_V",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "terminal_power_residual_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "discharge_limit_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "charge_limit_W",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "actual_regen_wheel_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FL_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "FR_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RL_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "RR_brake_torque_Nm",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        },
+        {
+          "column": "motion_verdict",
+          "samples_compared": 1000,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "exact_matches": 1000
+        }
+      ],
+      "categorical_checks": [
+        {
+          "column": "powertrain_limit_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "integrity_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "persistent_integrity_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "motion_flags",
+          "mismatch_count": 0,
+          "exact_match": true
+        },
+        {
+          "column": "motion_mode",
+          "mismatch_count": 0,
+          "exact_match": true
+        }
+      ],
+      "final_row_summary": {
+        "time_s": {
+          "host": "10",
+          "qnx": "10"
+        },
+        "speed_mps": {
+          "host": "27.62345",
+          "qnx": "27.62345"
+        },
+        "battery_soc_pct": {
+          "host": "79.719892",
+          "qnx": "79.719892"
+        },
+        "battery_voltage_V": {
+          "host": "763.66362",
+          "qnx": "763.66362"
+        },
+        "battery_temp_true_C": {
+          "host": "25.011838",
+          "qnx": "25.011838"
+        },
+        "motion_flags": {
+          "host": "0x00000004",
+          "qnx": "0x00000004"
+        },
+        "motion_verdict": {
+          "host": "1",
+          "qnx": "1"
+        },
+        "motion_mode": {
+          "host": "DEGRADED",
+          "qnx": "DEGRADED"
+        },
+        "integrity_flags": {
+          "host": "0x00000000",
+          "qnx": "0x00000000"
+        },
+        "persistent_integrity_flags": {
+          "host": "0x00000000",
+          "qnx": "0x00000000"
+        }
+      }
+    }
+  ]
+}

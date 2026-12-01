@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$QnxTarget = "qnxuser@192.168.12.128",
-    [string]$RemoteFile = "/data/home/qnxuser/vehicle_motion_v043.csv",
-    [string]$Destination = "results/raw/qnx_vehicle_motion_v043.csv"
+    [string]$RemoteFile = "/data/home/qnxuser/vehicle_motion_v044.csv",
+    [string]$Destination = "results/raw/qnx_vehicle_motion_v044.csv"
 )
 
 $ErrorActionPreference = "Stop"

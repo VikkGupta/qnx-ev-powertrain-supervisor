@@ -1,0 +1,291 @@
+[PASS] OCV at empty SOC is 330 V
+[PASS] OCV at 80% SOC is 370 V
+[PASS] OCV at full SOC is 380 V
+[PASS] R0 at 25 C is 55 mOhm
+[PASS] R0 increases with temperature
+[PASS] motor/inverter efficiency is applied once
+[PASS] 65 kW terminal limit produces about 42.4 Nm at 1349.4 rad/s
+[PASS] low-speed torque remains capped by motor maximum
+[PASS] Thevenin solver accepts feasible 65 kW load
+[PASS] Thevenin terminal voltage is below OCV and positive
+[PASS] Thevenin current is positive for discharge
+[PASS] terminal voltage multiplied by current recovers requested power
+[PASS] zero-power solution succeeds
+[PASS] zero-power solution gives zero current
+[PASS] zero-power solution gives OCV terminal voltage
+[PASS] Thevenin solver rejects power above maximum transferable power
+[PASS] thermal step succeeds for valid input
+[PASS] I-squared-R heating raises temperature above ambient
+[PASS] full-pack thermal capacity keeps one-step rise small
+[PASS] thermal model cools toward ambient without current
+[PASS] thermal step rejects dt above 100 ms
+
+Tests run: 21, passed: 21, failed: 0
+[PASS] nominal 10,000-sample trace does not create persistent integrity flags
+[PASS] observer estimate remains finite and within nominal temperature range
+[PASS] nominal thermal residual remains below 1 C threshold
+[PASS] nominal voltage-model residual remains below threshold
+[PASS] 8 C temperature under-reporting creates thermal residual flag
+[PASS] thermal residual is marked persistent after three samples
+[PASS] negative thermal residual identifies under-reporting direction
+[PASS] power-conversion inconsistency sets immediate flag
+[PASS] power-conversion inconsistency becomes persistent
+[PASS] 5 V in-range voltage bias sets voltage-model flag
+[PASS] voltage-model residual becomes persistent
+[PASS] terminal-power vs V*I inconsistency sets immediate flag
+[PASS] terminal-power inconsistency becomes persistent
+[PASS] cumulative SOC/current inconsistency sets immediate flag
+[PASS] SOC/current inconsistency becomes persistent
+[PASS] sample sequence discontinuity is reported
+
+Integrity tests run: 16, passed: 16, failed: 0
+EV14 14-DOF vehicle model and motion-supervisor tests
+[PASS] default 14-DOF parameter set validates
+[PASS] total mass closes to 2000 kg
+[PASS] wheelbase closes to 2.95 m
+[PASS] static normal loads balance weight
+[PASS] invalid mass closure is rejected
+[PASS] flat-road zero-input simulation runs
+[PASS] flat-road equilibrium remains finite
+[PASS] zero-input lateral drift remains small
+[PASS] zero-input yaw rate remains small
+[PASS] static tire normal loads stay non-negative
+[PASS] flat-road heave remains close to static equilibrium
+[PASS] dual-motor propulsion step succeeds
+[PASS] dual-motor propulsion increases speed
+[PASS] front open differential splits wheel torque equally
+[PASS] rear open differential splits wheel torque equally
+[PASS] four-wheel friction braking step succeeds
+[PASS] friction braking reduces speed
+[PASS] steered vehicle simulation runs
+[PASS] steering produces yaw response
+[PASS] steering produces lateral acceleration
+[PASS] steering produces body roll response
+[PASS] longitudinal acceleration simulation runs
+[PASS] longitudinal acceleration produces pitch response
+[PASS] single-wheel road bump simulation runs
+[PASS] road bump excites unsprung vertical motion
+[PASS] road bump is coupled into body heave or pitch
+[PASS] high-slip tire evaluation succeeds
+[PASS] combined tire forces remain inside friction ellipse
+[PASS] tire normal load remains bounded under extreme road input
+[PASS] RK4 rejects oversized step
+[PASS] model rejects NaN actuator input
+[PASS] nominal straight trajectory is accepted
+[PASS] low-friction high-curvature path is limited
+[PASS] stale trajectory gap is rejected
+[PASS] invalid negative speed is rejected
+[PASS] invalid motion limits are rejected
+[PASS] 5000-step 14-DOF run completes
+[PASS] 5000-step state remains finite
+[PASS] 5000-step speed remains in plausible test range
+
+Tests run: 39 | Passed: 39 | Failed: 0
+[PASS] nominal EV14 powertrain parameters validate
+[PASS] nominal pack voltage is 700 V
+[PASS] 84 kWh pack capacity is 120 Ah at 700 V nominal
+[PASS] front/rear peak powers sum to 225 kW
+[PASS] OCV at 0% SOC is 620 V
+[PASS] OCV at 50% SOC is 713 V
+[PASS] OCV at 100% SOC is 806 V
+[PASS] Thevenin discharge solve succeeds
+[PASS] discharge current is positive
+[PASS] terminal power closes to V times I
+[PASS] Thevenin regen solve succeeds
+[PASS] regen current is negative
+[PASS] regen terminal power closes to V times I
+[PASS] Thevenin solver rejects impossible high power
+[PASS] powertrain state starts at 80% SOC
+[PASS] powertrain state starts at 25 C
+[PASS] propulsion powertrain step succeeds
+[PASS] propulsion applies positive torque to both motors
+[PASS] front and rear motor torques stay within peak ratings
+[PASS] battery discharge current remains within pack limit
+[PASS] battery SOC decreases during propulsion
+[PASS] battery terminal power respects discharge limit
+[PASS] regen/friction blend step succeeds
+[PASS] regen applies negative motor torque
+[PASS] regen wheel torque is non-negative magnitude
+[PASS] friction brakes fill remaining brake request
+[PASS] battery SOC increases during net regenerative charge
+[PASS] high-speed regen is constrained by pack charge acceptance
+[PASS] charge current remains within the pack limit
+[PASS] friction brakes fill demand when regen is constrained
+[PASS] brake torque obeys per-step slew limit
+[PASS] low-SOC state limits combined traction power
+[PASS] low-SOC state respects reduced power envelope
+[PASS] thermal derating is reported above 50 C
+[PASS] low-SOC derating is reported
+
+EV14 powertrain tests: 35 | passed: 35 | failed: 0
+[PASS] nominal supervisor sample is accepted
+[PASS] nominal sample has valid observer
+[PASS] first sample does not create SOC-current false positive
+[PASS] second nominal sample updates
+[PASS] nominal thermal residual stays below threshold
+[PASS] nominal voltage residual stays below threshold
+[PASS] nominal sample has no immediate integrity flags
+[PASS] sequence discontinuity is detected
+[PASS] thermal bias becomes persistent after three samples
+[PASS] persistent thermal integrity fault requests SAFE mode
+[PASS] voltage model bias is detected immediately
+
+EV14 supervisor tests: 11 | passed: 11 | failed: 0
+[PASS] integrated system initialises with shared EV14 configuration
+[PASS] integrated 10 ms control step succeeds
+[PASS] sequence increments to one
+[PASS] vehicle state remains finite
+[PASS] motor torques are connected to the EV14 plant
+[PASS] battery voltage is in the 700 V pack operating range
+[PASS] integrity observer is valid
+[PASS] steering actuator follows target with rate/lag dynamics
+[PASS] initial sample does not create SOC delta false-positive
+[PASS] 5 second integrated run completes 500 control ticks
+[PASS] integrated run remains finite
+[PASS] SOC decreases in propulsion run
+[PASS] nominal run has no persistent integrity faults
+[PASS] integrated telemetry carries motion verdict
+[PASS] braking integration step succeeds
+[PASS] braking output includes regenerative torque
+[PASS] braking output includes brake blending data
+[PASS] friction braking supplements regenerative braking
+[PASS] brake actuator applies rate-limited wheel torque
+
+Vehicle-motion integration tests: 19 | passed: 19 | failed: 0
+Parameter consistency PASSED: 49 C defaults match the v0.1 JSON register.
+The original EVPS 330-380 V legacy parameter set is kept separate.
+Completed 3.000 s (300 control rows, 3000 physics steps), speed=60.785 km/h, SOC=79.938%, pack_T=25.002 C, mode=NORMAL, integrity=0x00000000
+Telemetry validation PASSED: 300 records, 66 columns, t=0.01–3 s.
+Final mode=NORMAL; SOC=79.938%; pack voltage=764.90 V.
+PASS nominal_steering_acceleration: mode=NORMAL, speed=73.96 km/h, SOC=79.882%, integrity rows=0
+PASS straight_line_acceleration: mode=NORMAL, speed=80.48 km/h, SOC=79.858%, integrity rows=0
+PASS straight_line_braking_regeneration: mode=NORMAL, speed=12.04 km/h, SOC=80.033%, integrity rows=0
+PASS low_friction_turn: mode=DEGRADED, speed=40.58 km/h, SOC=79.967%, integrity rows=0
+Scenario matrix PASSED: 4 cases. Report: results/reports/v044_host_scenario_matrix.json
+Dashboard generated: dashboard/QNX_v0.4.4_Integrated_Dashboard.html (192,469 bytes)
+
+=== C API monkey harness ===
+EV14 CRAZY MONKEY TEST v0.4.4 | seed=0x4d4f4e4b45593331 | offline API fuzz
+[PASS] null vehicle parameter pointer rejected
+[PASS] null vehicle state pointer rejected
+[PASS] null powertrain parameter pointer rejected
+[PASS] null system initialisation rejected
+[PASS] negative initial speed rejected
+[PASS] NaN initial speed rejected
+[PASS] infinite initial speed rejected
+[PASS] null evaluate arguments rejected
+[PASS] null RK4 state rejected
+[PASS] null powertrain state rejected
+[PASS] null supervisor sample rejected
+[PASS] null system input rejected
+[PASS] nominal vehicle parameters validate
+[PASS] NaN total mass rejected
+[PASS] infinite sprung mass rejected
+[PASS] negative gravity rejected
+[PASS] zero yaw inertia rejected
+[PASS] negative tire radius rejected
+[PASS] NaN corner unsprung mass rejected
+[PASS] zero static wheel load rejected
+[PASS] gear efficiency above one rejected
+[PASS] negative motor torque rating rejected
+[PASS] zero integration step rejected
+[PASS] NaN CG height rejected
+[PASS] NaN suspension friction rejected
+[PASS] nominal vehicle state validates
+[PASS] NaN yaw state rejected
+[PASS] infinite wheel speed rejected
+[PASS] absurd vehicle speed rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN steering signal rejected by plant evaluator
+[PASS] infinite front torque signal rejected
+[PASS] negative-infinite rear torque signal rejected
+[PASS] NaN grade signal rejected
+[PASS] infinite bank signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] finite extreme actuator commands do not make evaluator fail
+[PASS] finite extreme actuator commands leave finite derivatives
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] RK4 rejects zero timestep
+[PASS] RK4 rejection leaves state unchanged
+[PASS] RK4 rejects NaN timestep
+[PASS] RK4 rejects oversized timestep
+[PASS] nominal motion point is assessed
+[PASS] negative trajectory speed is rejected by verdict
+[PASS] NaN motion limit rejected
+[PASS] telemetry discontinuity is rejected by trajectory gate
+[PASS] nominal powertrain parameter set validates
+[PASS] NaN battery resistance rejected
+[PASS] motor efficiency above one rejected
+[PASS] NaN initial battery temperature rejected
+[PASS] powertrain rejects accelerator below zero
+[PASS] powertrain invalid input does not mutate state
+[PASS] powertrain rejects brake above one
+[PASS] powertrain rejects NaN front motor speed
+[PASS] powertrain rejects infinite timestep
+[PASS] powertrain rejects NaN SOC
+[PASS] NaN SOC rejection is non-mutating
+[PASS] powertrain rejects NaN pack temperature
+[PASS] NaN temperature rejection is non-mutating
+[PASS] finite under-range SOC is safely clamped or rejected
+[PASS] finite over-range SOC is safely clamped or rejected
+[PASS] integrated system initialises for monkey tests
+[PASS] NaN road-height is rejected atomically; system and telemetry are unchanged
+[PASS] system can be reinitialised after rejected malformed input
+[PASS] out-of-range road-wheel steering rejected
+[PASS] system reinitialises after steering probe
+[PASS] road friction above CLI envelope rejected by API
+[PASS] system reinitialises after friction probe
+[PASS] invalid negative supervisor mode rejected atomically
+[PASS] system reinitialises for randomized valid-input stress
+[PASS] 1000 seeded bounded random integrated input cases remain finite and within SOC envelope
+
+MONKEY SUMMARY: checks=89 passed=89 findings=0 seed=0x4d4f4e4b45593331
+MONKEY GATE: CLEAN — all API probes passed.
+
+=== CLI invalid-argument monkey tests ===
+[PASS] CLI non-numeric initial speed: exit=2; expected_reject=True
+[PASS] CLI NaN steering: exit=2; expected_reject=True
+[PASS] CLI infinite accelerator: exit=2; expected_reject=True
+[PASS] CLI negative-infinite brake: exit=2; expected_reject=True
+[PASS] CLI NaN road friction: exit=2; expected_reject=True
+[PASS] CLI negative speed: exit=2; expected_reject=True
+[PASS] CLI duration above 120 s: exit=2; expected_reject=True
+[PASS] CLI steering above 35 deg: exit=2; expected_reject=True
+[PASS] CLI accelerator above one: exit=2; expected_reject=True
+[PASS] CLI friction above CLI limit: exit=2; expected_reject=True
+[PASS] CLI unexpected extra argument: exit=2; expected_reject=True
+
+=== CSV corruption / parser monkey tests ===
+[PASS] CSV baseline_valid: exit=0; expected_reject=False
+[PASS] CSV missing_column: exit=1; expected_reject=True
+[PASS] CSV nan_signal: exit=1; expected_reject=True
+[PASS] CSV sequence_gap: exit=1; expected_reject=True
+[PASS] CSV soc_out_of_range: exit=1; expected_reject=True
+[PASS] CSV voltage_out_of_range: exit=1; expected_reject=True
+[PASS] CSV bad_motion_mode: exit=1; expected_reject=True
+[PASS] CSV bad_motion_verdict: exit=1; expected_reject=True
+[PASS] CSV bad_hex_flags: exit=1; expected_reject=True
+[PASS] CSV unknown_schema_version: exit=1; expected_reject=True
+[PASS] CSV unknown_flag_bit: exit=1; expected_reject=True
+
+Monkey report: /mnt/data/qnx-ev-powertrain-v0.4.4/results/reports/v044_monkey_test.json
+MONKEY SUMMARY: cases=23 expectations_passed=23 expectations_failed=0 findings=0
+MONKEY GATE: CLEAN
+All host-side v0.4.4 tests and telemetry checks passed.

@@ -26,7 +26,7 @@ void vehicle_motion_input_default(vehicle_motion_input_t *in,
 
 int vehicle_motion_system_init(vehicle_motion_system_t *sys, double initial_speed_mps)
 {
-    if (sys == NULL || !isfinite(initial_speed_mps) || initial_speed_mps < 0.0) return -1;
+    if (sys == NULL || !isfinite(initial_speed_mps) || initial_speed_mps < 0.0 || initial_speed_mps > 150.0) return -1;
     memset(sys, 0, sizeof(*sys));
     ev14_params_default(&sys->vehicle_params);
     ev14_powertrain_params_default(&sys->powertrain_params);
@@ -71,10 +71,10 @@ static void build_supervisor_sample(const vehicle_motion_system_t *sys,
     (void)sys;
 }
 
-int vehicle_motion_system_step(vehicle_motion_system_t *sys,
-                               const vehicle_motion_input_t *in,
-                               double control_dt,
-                               vehicle_motion_telemetry_t *t)
+static int vehicle_motion_system_step_inplace(vehicle_motion_system_t *sys,
+                                               const vehicle_motion_input_t *in,
+                                               double control_dt,
+                                               vehicle_motion_telemetry_t *t)
 {
     ev14_trajectory_point_t current_point;
     ev14_motion_assessment_t motion;
@@ -89,12 +89,36 @@ int vehicle_motion_system_step(vehicle_motion_system_t *sys,
     int rc;
 
     if (sys == NULL || in == NULL || t == NULL ||
+        !ev14_params_validate(&sys->vehicle_params) ||
+        !ev14_powertrain_params_validate(&sys->powertrain_params) ||
+        !ev14_state_validate(&sys->vehicle_state) ||
+        !isfinite(sys->powertrain_state.soc_0_1) ||
+        sys->powertrain_state.soc_0_1 < sys->powertrain_params.min_soc_0_1 ||
+        sys->powertrain_state.soc_0_1 > sys->powertrain_params.max_soc_0_1 ||
+        !isfinite(sys->powertrain_state.battery_temperature_c) ||
+        !isfinite(sys->supervisor_state.observer_temperature_c) ||
+        !isfinite(sys->supervisor_state.previous_soc_0_1) ||
+        !isfinite(sys->steering_actual_angle_rad) || !isfinite(sys->steering_target_angle_rad) ||
+        !isfinite(sys->steering_actuator_tau_s) || sys->steering_actuator_tau_s <= 0.0 ||
+        !isfinite(sys->steering_rate_limit_radps) || sys->steering_rate_limit_radps <= 0.0 ||
+        sys->mode < EV14_MODE_NORMAL || sys->mode > EV14_MODE_SAFE ||
+        !isfinite(sys->time_s) || sys->time_s < 0.0 || sys->sequence == UINT32_MAX ||
         !isfinite(control_dt) || control_dt <= 0.0 || control_dt > 0.05 ||
-        !isfinite(in->steering_angle_rad) || !isfinite(in->accelerator_0_1) ||
-        !isfinite(in->brake_0_1) || !isfinite(in->road_friction) ||
-        !isfinite(in->road_grade_rad) || !isfinite(in->road_bank_rad) ||
+        !isfinite(in->steering_angle_rad) ||
+        fabs(in->steering_angle_rad) > sys->vehicle_params.steering_limit_rad ||
+        !isfinite(in->steering_target_angle_rad) ||
+        fabs(in->steering_target_angle_rad) > sys->vehicle_params.steering_limit_rad ||
+        !isfinite(in->accelerator_0_1) || !isfinite(in->brake_0_1) ||
+        !isfinite(in->road_friction) || !isfinite(in->road_grade_rad) ||
+        !isfinite(in->road_bank_rad) ||
         in->accelerator_0_1 < 0.0 || in->accelerator_0_1 > 1.0 ||
-        in->brake_0_1 < 0.0 || in->brake_0_1 > 1.0 || in->road_friction <= 0.0) return -1;
+        in->brake_0_1 < 0.0 || in->brake_0_1 > 1.0 ||
+        in->road_friction < 0.05 || in->road_friction > 1.5 ||
+        fabs(in->road_grade_rad) > 0.14888994760949725 ||
+        fabs(in->road_bank_rad) > 0.13962634015954636) return -1;
+    for (i = 0; i < EV14_WHEEL_COUNT; ++i) {
+        if (!isfinite(in->road_height_m[i]) || fabs(in->road_height_m[i]) > 0.50) return -1;
+    }
 
     substeps = (unsigned int)(control_dt / sys->vehicle_params.integration_step_s + 0.5);
     if (substeps == 0u || fabs((double)substeps * sys->vehicle_params.integration_step_s - control_dt) > 1.0e-8) return -2;
@@ -191,6 +215,26 @@ int vehicle_motion_system_step(vehicle_motion_system_t *sys,
     t->brake_0_1 = in->brake_0_1;
     t->road_friction = in->road_friction;
     t->battery_temperature_reported_c = sensor_temp;
+    return 0;
+}
+
+int vehicle_motion_system_step(vehicle_motion_system_t *sys,
+                               const vehicle_motion_input_t *in,
+                               double control_dt,
+                               vehicle_motion_telemetry_t *t)
+{
+    vehicle_motion_system_t candidate;
+    vehicle_motion_telemetry_t candidate_telemetry;
+    int rc;
+
+    if (sys == NULL || in == NULL || t == NULL) return -1;
+    /* Transactional update: no caller-visible state changes unless every subsystem succeeds. */
+    candidate = *sys;
+    memset(&candidate_telemetry, 0, sizeof(candidate_telemetry));
+    rc = vehicle_motion_system_step_inplace(&candidate, in, control_dt, &candidate_telemetry);
+    if (rc != 0) return rc;
+    *sys = candidate;
+    *t = candidate_telemetry;
     return 0;
 }
 

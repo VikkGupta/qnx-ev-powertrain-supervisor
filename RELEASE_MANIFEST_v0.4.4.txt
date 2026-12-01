@@ -1,0 +1,51 @@
+QNX Integrated Vehicle Dynamics & Motion Supervisor - v0.4.4
+Release date: 2026-12-01
+Source baseline: v0.4.3 commit ce66ae8 (feature/qnx-integrity-c)
+Release type: EV14 robustness hardening; nominal vehicle and powertrain calibration unchanged.
+
+Release contents:
+- Integrated 14-DOF vehicle model and EV14 700-V / 120-Ah dual-motor AWD powertrain.
+- Transactional integrated control update with no state/telemetry commit on rejected steps.
+- Vehicle/powertrain parameter and state finite/physical range validation.
+- Strict road-wheel steering, friction, grade, bank and road-height API bounds.
+- Strict CLI parser rejecting malformed, partial, NaN, Inf and extra arguments.
+- Strict schema-v1 telemetry validator with exact header/order, field, enum, schema and known-flag checks.
+- Deterministic C API monkey harness; Windows host and QNX x86_64 build scripts.
+- 1,000 seeded bounded-random integrated input steps.
+- Four integrated host manoeuvre CSVs and aggregate scenario report.
+- v0.4.4 offline dashboard, local Plotly.js v3.3.1 dependency and license attribution.
+- Parameter register, architecture/hardening documents, validation plan, reports and handoff.
+
+Verified in the authoring environment:
+- GCC host regression: 141/141 existing assertions passed.
+- Clang host regression: 141/141 existing assertions passed.
+- EV14 C API monkey harness: 89/89 checks passed, zero findings (fixed seed).
+- CLI adversarial cases: 11/11 passed; malformed and out-of-range arguments rejected.
+- CSV corruption cases: 11/11 passed; malformed and unsupported telemetry rejected.
+- 49 selected C defaults matched the nominal EV14 JSON parameter register.
+- Four integrated host manoeuvre scenarios passed; expected NORMAL/DEGRADED modes and zero integrity rows.
+- Clang AddressSanitizer and UndefinedBehaviorSanitizer run completed with no diagnostics.
+- Clang static analysis of five integrated C translation units completed with no diagnostics.
+- Host reference telemetry validated: schema v1, 66 columns.
+
+Verified additional user-side acceptance:
+- QNX SDP 8.0 x86_64 qcc build of vehicle_motion_monkey: passed.
+- QNX VMware C API monkey execution: 89/89 checks, zero findings, exit code 0.
+
+Pending user-side acceptance:
+- MSVC 2026 host validation: 141 regression assertions passed; monkey, CLI and CSV gates clean.
+- QNX integrated vehicle_motion_system runtime and telemetry validation.
+- Host-versus-QNX numerical correlation for v0.4.4.
+
+Baseline note:
+- The v0.4.3 QNX monkey baseline reproduced 8 C API findings in 87 checks (79 pass).
+- v0.4.3 QNX integrated runs completed for straight acceleration and steering/acceleration; host-QNX comparison showed no categorical mismatches and numerical differences at floating-point round-off scale.
+- v0.4.4 target-side resolution of those findings has not yet been verified.
+
+Scope boundaries:
+- EV14 integrated path uses the 700-V nominal / 120-Ah parameter register.
+- Legacy v0.4 EVPS path remains 330-380 V / 180 Ah and separate.
+- Telemetry is written to a QNX CSV and transferred by SCP; no live socket streaming.
+- Generic nominal simulation only; no OEM calibration, physical vehicle correlation, hard-real-time performance claim, ASIL argument or ISO 26262 certification.
+
+See README.md, docs/v044_hardening.md, docs/v044_validation_plan.md and docs/release_test_report_v0.4.4.md.

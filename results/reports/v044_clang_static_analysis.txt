@@ -1,0 +1,1 @@
+Clang static analysis: no diagnostics in five integrated C translation units.

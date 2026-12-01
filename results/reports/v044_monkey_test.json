@@ -1,0 +1,207 @@
+{
+  "release_under_test": "0.4.4",
+  "test_name": "EV14 deterministic monkey / adversarial input test",
+  "seed": "0x4d4f4e4b45593331",
+  "scope": "offline host/API tests only; no QNX connection and no physical actuators",
+  "case_count": 23,
+  "passed_expectations": 23,
+  "failed_expectations": 0,
+  "finding_count": 0,
+  "findings": [],
+  "results": [
+    {
+      "category": "c_api",
+      "name": "test_ev14_monkey",
+      "exit_code": 0,
+      "passed": true,
+      "output": "EV14 CRAZY MONKEY TEST v0.4.4 | seed=0x4d4f4e4b45593331 | offline API fuzz\n[PASS] null vehicle parameter pointer rejected\n[PASS] null vehicle state pointer rejected\n[PASS] null powertrain parameter pointer rejected\n[PASS] null system initialisation rejected\n[PASS] negative initial speed rejected\n[PASS] NaN initial speed rejected\n[PASS] infinite initial speed rejected\n[PASS] null evaluate arguments rejected\n[PASS] null RK4 state rejected\n[PASS] null powertrain state rejected\n[PASS] null supervisor sample rejected\n[PASS] null system input rejected\n[PASS] nominal vehicle parameters validate\n[PASS] NaN total mass rejected\n[PASS] infinite sprung mass rejected\n[PASS] negative gravity rejected\n[PASS] zero yaw inertia rejected\n[PASS] negative tire radius rejected\n[PASS] NaN corner unsprung mass rejected\n[PASS] zero static wheel load rejected\n[PASS] gear efficiency above one rejected\n[PASS] negative motor torque rating rejected\n[PASS] zero integration step rejected\n[PASS] NaN CG height rejected\n[PASS] NaN suspension friction rejected\n[PASS] nominal vehicle state validates\n[PASS] NaN yaw state rejected\n[PASS] infinite wheel speed rejected\n[PASS] absurd vehicle speed rejected\n[PASS] NaN unsprung displacement rejected\n[PASS] NaN unsprung displacement rejected\n[PASS] NaN unsprung displacement rejected\n[PASS] NaN unsprung displacement rejected\n[PASS] NaN steering signal rejected by plant evaluator\n[PASS] infinite front torque signal rejected\n[PASS] negative-infinite rear torque signal rejected\n[PASS] NaN grade signal rejected\n[PASS] infinite bank signal rejected\n[PASS] NaN individual wheel brake signal rejected\n[PASS] infinite individual road-height signal rejected\n[PASS] NaN individual friction signal rejected\n[PASS] NaN individual wheel brake signal rejected\n[PASS] infinite individual road-height signal rejected\n[PASS] NaN individual friction signal rejected\n[PASS] NaN individual wheel brake signal rejected\n[PASS] infinite individual road-height signal rejected\n[PASS] NaN individual friction signal rejected\n[PASS] NaN individual wheel brake signal rejected\n[PASS] infinite individual road-height signal rejected\n[PASS] NaN individual friction signal rejected\n[PASS] finite extreme actuator commands do not make evaluator fail\n[PASS] finite extreme actuator commands leave finite derivatives\n[PASS] extreme wheel brake request is bounded\n[PASS] extreme wheel brake request is bounded\n[PASS] extreme wheel brake request is bounded\n[PASS] extreme wheel brake request is bounded\n[PASS] RK4 rejects zero timestep\n[PASS] RK4 rejection leaves state unchanged\n[PASS] RK4 rejects NaN timestep\n[PASS] RK4 rejects oversized timestep\n[PASS] nominal motion point is assessed\n[PASS] negative trajectory speed is rejected by verdict\n[PASS] NaN motion limit rejected\n[PASS] telemetry discontinuity is rejected by trajectory gate\n[PASS] nominal powertrain parameter set validates\n[PASS] NaN battery resistance rejected\n[PASS] motor efficiency above one rejected\n[PASS] NaN initial battery temperature rejected\n[PASS] powertrain rejects accelerator below zero\n[PASS] powertrain invalid input does not mutate state\n[PASS] powertrain rejects brake above one\n[PASS] powertrain rejects NaN front motor speed\n[PASS] powertrain rejects infinite timestep\n[PASS] powertrain rejects NaN SOC\n[PASS] NaN SOC rejection is non-mutating\n[PASS] powertrain rejects NaN pack temperature\n[PASS] NaN temperature rejection is non-mutating\n[PASS] finite under-range SOC is safely clamped or rejected\n[PASS] finite over-range SOC is safely clamped or rejected\n[PASS] integrated system initialises for monkey tests\n[PASS] NaN road-height is rejected atomically; system and telemetry are unchanged\n[PASS] system can be reinitialised after rejected malformed input\n[PASS] out-of-range road-wheel steering rejected\n[PASS] system reinitialises after steering probe\n[PASS] road friction above CLI envelope rejected by API\n[PASS] system reinitialises after friction probe\n[PASS] invalid negative supervisor mode rejected atomically\n[PASS] system reinitialises for randomized valid-input stress\n[PASS] 1000 seeded bounded random integrated input cases remain finite and within SOC envelope\n\nMONKEY SUMMARY: checks=89 passed=89 findings=0 seed=0x4d4f4e4b45593331\nMONKEY GATE: CLEAN \u2014 all API probes passed.\n"
+    },
+    {
+      "category": "cli",
+      "name": "non-numeric initial speed",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "NaN steering",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "infinite accelerator",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "negative-infinite brake",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "NaN road friction",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "negative speed",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "duration above 120 s",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "steering above 35 deg",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "accelerator above one",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "friction above CLI limit",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "cli",
+      "name": "unexpected extra argument",
+      "exit_code": 2,
+      "expected_reject": true,
+      "passed": true,
+      "stderr": "Usage: vehicle_motion_system [duration_s 0.01..120] [initial_speed_kph 0..250] [steering_deg -35..35] [accelerator_0_1 0..1] [brake_0_1 0..1] [road_mu 0.05..1.5]\r\n"
+    },
+    {
+      "category": "csv_validator",
+      "name": "baseline_valid",
+      "exit_code": 0,
+      "expected_reject": false,
+      "passed": true,
+      "stdout": "Telemetry validation PASSED: 300 records, 66 columns, t=0.01\u20133 s.\nFinal mode=NORMAL; SOC=79.938%; pack voltage=764.90 V.\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "missing_column",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: schema-v1 header mismatch (missing=['battery_voltage_V'], extra=[], order_or_name_mismatch=False)\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "nan_signal",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: non-finite numeric field at CSV row 7\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "sequence_gap",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: non-monotonic time or sequence gap at row 4\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "soc_out_of_range",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: SOC outside configured operating envelope at row 301\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "voltage_out_of_range",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: pack voltage outside expected 800-V-class range at row 301\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "bad_motion_mode",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: invalid motion_mode at row 301: 'FLYING'\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "bad_motion_verdict",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: invalid motion_verdict at row 301: '99'\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "bad_hex_flags",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: invalid hexadecimal integrity_flags at row 301\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "unknown_schema_version",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: unsupported schema_version at row 2: '999'\n",
+      "stderr": ""
+    },
+    {
+      "category": "csv_validator",
+      "name": "unknown_flag_bit",
+      "exit_code": 1,
+      "expected_reject": true,
+      "passed": true,
+      "stdout": "FAIL: unknown motion_flags bits at row 301: 0x80000000\n",
+      "stderr": ""
+    }
+  ]
+}

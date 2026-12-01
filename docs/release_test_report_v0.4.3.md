@@ -1,7 +1,7 @@
 # Release Test Report — v0.4.3
 
 **Test date:** 1 December 2026
-**Build under report:** GCC 13-style host toolchain and Clang 17 host toolchain; QNX target build not yet executed for v0.4.3
+**Build/test environments:** GCC and Clang host toolchains, MSVC 2026 on the user's Windows host, QNX SDP 8.0 x86_64 VMware target
 **Telemetry contract:** Schema 1, 66 columns
 
 ## Regression results
@@ -18,7 +18,7 @@
 
 ## Parameter consistency
 
-`tools/check_ev14_parameter_consistency.py` passed. It checks 47 selected C defaults against the v0.1 JSON parameter register, including selected battery, front/rear motor, gearing, efficiency, braking, vehicle mass and wheelbase fields. The original EVPS low-voltage model is kept separate.
+`tools/check_ev14_parameter_consistency.py` passed. It checks 49 selected C defaults against the v0.1 JSON parameter register, including selected battery, front/rear motor, gearing, efficiency, braking, vehicle mass and wheelbase fields. The original EVPS low-voltage model is kept separate.
 
 ## Host reference run
 
@@ -57,9 +57,15 @@ The low-friction case produced 500 `LIMIT` verdicts and a `DEGRADED` mode withou
 
 The release includes `dashboard/QNX_v0.4.3_Integrated_Dashboard.html`, its local Plotly dependency and a repeatable generator. The HTML embeds the reference host run; it also imports an external QNX CSV file and provides charting, metadata and raw-row inspection. Browser-level checks verified the embedded plots, navigation, QNX-named CSV import and CSV download with no JavaScript page errors. The PowerShell fetch helper automates SCP retrieval and invokes telemetry validation if Python is available.
 
-## Target verification still required
+## Target verification subsequently performed (1 December 2026)
 
-The Windows MSVC batch pipeline is included but has not been executed in this release session. The v0.4.3 integrated executable has not yet been compiled using the user's QNX `qcc` toolchain or run on the VMware QNX guest in this release session. The successful v0.4.2 QNX build/runtime evidence does not substitute for testing the newly integrated v0.4.3 executable. Host-to-QNX numerical correlation remains a release gate before v0.5.
+- QNX `build.cmd` completed all 11 stages in the v0.4.3 project worktree, including the integrated `vehicle_motion_system` executable.
+- The integrated executable completed a 10 s straight-acceleration run (1,000 supervisory rows / 10,000 physics steps), ending at 109.133 km/h, SOC 79.692%, mode NORMAL and integrity flags zero.
+- A 10 s steering/acceleration run completed 1,000 supervisory rows / 10,000 physics steps, ending at 99.444 km/h, SOC 79.720%, mode DEGRADED and integrity flags zero. The dynamic motion-limit flag was active as expected for the configured manoeuvre.
+- Both transferred CSVs contained 1,000 data records and 66 columns. Host–QNX correlation compared 1,000 aligned records per scenario and reported no categorical mismatches; final values matched at the displayed precision and the largest displayed numeric residual difference was approximately 2.91e-11 W.
+- The v0.4.3 QNX C API monkey baseline reproduced 8 findings in 87 checks (79 passed). The original harness returned exit code 0 despite findings; v0.4.4 changes that behavior so the exit code reflects the gate.
+
+The QNX console evidence demonstrates successful target compilation and runtime for v0.4.3. The exact binary-to-Git-commit SHA provenance was not separately recorded in the captured logs, so v0.4.4 is treated as a fresh target acceptance cycle.
 
 ## Limitations
 

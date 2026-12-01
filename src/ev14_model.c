@@ -163,43 +163,101 @@ int ev14_params_validate(const ev14_params_t *p)
     int i;
     double unsprung_sum = 0.0;
     double load_sum = 0.0;
-    if (p == NULL) return 0;
+    const double scalar_values[] = {
+        p ? p->mass_total_kg : 0.0, p ? p->mass_sprung_kg : 0.0,
+        p ? p->gravity_mps2 : 0.0, p ? p->Ixx_kgm2 : 0.0,
+        p ? p->Iyy_kgm2 : 0.0, p ? p->Izz_kgm2 : 0.0,
+        p ? p->cg_height_m : 0.0, p ? p->antiroll_front_Nmrad : 0.0,
+        p ? p->antiroll_rear_Nmrad : 0.0, p ? p->tire_radius_m : 0.0,
+        p ? p->tire_vertical_rate_Npm : 0.0, p ? p->tire_vertical_damping_Nspm : 0.0,
+        p ? p->longitudinal_slip_stiffness_N : 0.0,
+        p ? p->lateral_cornering_stiffness_Nprad : 0.0,
+        p ? p->camber_thrust_Nprad : 0.0, p ? p->friction_default : 0.0,
+        p ? p->wheelbase_m : 0.0, p ? p->steering_limit_rad : 0.0,
+        p ? p->front_gear_ratio : 0.0, p ? p->rear_gear_ratio : 0.0,
+        p ? p->front_gear_efficiency : 0.0, p ? p->rear_gear_efficiency : 0.0,
+        p ? p->front_motor_torque_max_Nm : 0.0, p ? p->rear_motor_torque_max_Nm : 0.0,
+        p ? p->front_motor_regen_max_Nm : 0.0, p ? p->rear_motor_regen_max_Nm : 0.0,
+        p ? p->front_motor_power_max_W : 0.0, p ? p->rear_motor_power_max_W : 0.0,
+        p ? p->front_motor_speed_max_radps : 0.0, p ? p->rear_motor_speed_max_radps : 0.0,
+        p ? p->front_brake_torque_max_Nm : 0.0, p ? p->rear_brake_torque_max_Nm : 0.0,
+        p ? p->drag_coefficient : 0.0, p ? p->frontal_area_m2 : 0.0,
+        p ? p->air_density_kgpm3 : 0.0, p ? p->aero_centre_height_m : 0.0,
+        p ? p->rolling_resistance_coefficient : 0.0,
+        p ? p->integration_step_s : 0.0, p ? p->low_speed_regularization_mps : 0.0
+    };
+    if (p == NULL || !finite_array(scalar_values, sizeof(scalar_values) / sizeof(scalar_values[0]))) return 0;
+    if (!finite_array(p->mass_unsprung_kg, EV14_WHEEL_COUNT) ||
+        !finite_array(p->wheel_inertia_kgm2, EV14_WHEEL_COUNT) ||
+        !finite_array(p->wheel_x_m, EV14_WHEEL_COUNT) ||
+        !finite_array(p->wheel_y_m, EV14_WHEEL_COUNT) ||
+        !finite_array(p->static_normal_load_N, EV14_WHEEL_COUNT) ||
+        !finite_array(p->spring_rate_Npm, EV14_WHEEL_COUNT) ||
+        !finite_array(p->damper_Nspm, EV14_WHEEL_COUNT) ||
+        !finite_array(p->bump_engage_m, EV14_WHEEL_COUNT) ||
+        !finite_array(p->rebound_engage_m, EV14_WHEEL_COUNT) ||
+        !finite_array(p->bump_rate_Npm, EV14_WHEEL_COUNT) ||
+        !finite_array(p->rebound_rate_Npm, EV14_WHEEL_COUNT) ||
+        !finite_array(p->suspension_friction_N, EV14_WHEEL_COUNT) ||
+        !finite_array(p->static_camber_rad, EV14_WHEEL_COUNT)) return 0;
+    if (!(p->mass_total_kg >= 100.0 && p->mass_total_kg <= 10000.0 &&
+          p->mass_sprung_kg >= 50.0 && p->mass_sprung_kg <= 9500.0 &&
+          p->gravity_mps2 >= 1.0 && p->gravity_mps2 <= 20.0 &&
+          p->Ixx_kgm2 > 0.0 && p->Ixx_kgm2 <= 1.0e7 &&
+          p->Iyy_kgm2 > 0.0 && p->Iyy_kgm2 <= 1.0e7 &&
+          p->Izz_kgm2 > 0.0 && p->Izz_kgm2 <= 1.0e7 &&
+          p->cg_height_m > 0.0 && p->cg_height_m <= 2.5 &&
+          p->friction_default >= 0.05 && p->friction_default <= 1.5 &&
+          p->wheelbase_m >= 1.5 && p->wheelbase_m <= 8.0 &&
+          p->steering_limit_rad > 0.0 && p->steering_limit_rad <= 0.7853981633974483 &&
+          p->integration_step_s >= 0.0001 && p->integration_step_s <= 0.01 &&
+          p->low_speed_regularization_mps >= 0.1 && p->low_speed_regularization_mps <= 20.0)) return 0;
     if (!(p->mass_total_kg > 0.0 && p->mass_sprung_kg > 0.0 &&
           p->gravity_mps2 > 0.0 && p->Ixx_kgm2 > 0.0 &&
           p->Iyy_kgm2 > 0.0 && p->Izz_kgm2 > 0.0 &&
-          p->tire_radius_m > 0.0 && p->tire_vertical_rate_Npm > 0.0 &&
+          p->tire_radius_m >= 0.10 && p->tire_radius_m <= 1.50 && p->tire_vertical_rate_Npm > 0.0 &&
           p->longitudinal_slip_stiffness_N > 0.0 &&
           p->lateral_cornering_stiffness_Nprad > 0.0 &&
           p->wheelbase_m > 0.0 && p->steering_limit_rad > 0.0 &&
           p->integration_step_s > 0.0 && p->low_speed_regularization_mps > 0.0 &&
           p->friction_default > 0.0)) return 0;
     for (i = 0; i < EV14_WHEEL_COUNT; ++i) {
-        if (!(p->mass_unsprung_kg[i] > 0.0 && p->wheel_inertia_kgm2[i] > 0.0 && p->static_normal_load_N[i] > 0.0 &&
-              p->spring_rate_Npm[i] > 0.0 && p->damper_Nspm[i] >= 0.0 &&
-              p->bump_engage_m[i] > 0.0 && p->rebound_engage_m[i] > 0.0 &&
-              p->bump_rate_Npm[i] >= 0.0 && p->rebound_rate_Npm[i] >= 0.0)) return 0;
+        if (!(p->mass_unsprung_kg[i] > 0.0 && p->mass_unsprung_kg[i] <= 1000.0 &&
+              p->wheel_inertia_kgm2[i] > 0.0 && p->wheel_inertia_kgm2[i] <= 1000.0 &&
+              p->static_normal_load_N[i] > 0.0 && p->static_normal_load_N[i] <= 50000.0 &&
+              fabs(p->wheel_x_m[i]) <= 10.0 && fabs(p->wheel_y_m[i]) <= 10.0 &&
+              p->spring_rate_Npm[i] > 0.0 && p->spring_rate_Npm[i] <= 2.0e6 &&
+              p->damper_Nspm[i] >= 0.0 && p->damper_Nspm[i] <= 1.0e6 &&
+              p->bump_engage_m[i] > 0.0 && p->bump_engage_m[i] <= 1.0 &&
+              p->rebound_engage_m[i] > 0.0 && p->rebound_engage_m[i] <= 1.0 &&
+              p->bump_rate_Npm[i] >= 0.0 && p->bump_rate_Npm[i] <= 1.0e7 &&
+              p->rebound_rate_Npm[i] >= 0.0 && p->rebound_rate_Npm[i] <= 1.0e7 &&
+              p->suspension_friction_N[i] >= 0.0 && p->suspension_friction_N[i] <= 5000.0 &&
+              fabs(p->static_camber_rad[i]) <= 0.5)) return 0;
         unsprung_sum += p->mass_unsprung_kg[i];
         load_sum += p->static_normal_load_N[i];
     }
     if (fabs((p->mass_sprung_kg + unsprung_sum) - p->mass_total_kg) > 1.0) return 0;
     if (fabs(load_sum - p->mass_total_kg * p->gravity_mps2) > 100.0) return 0;
-    if (!finite_array(p->wheel_x_m, EV14_WHEEL_COUNT) ||
-        !finite_array(p->wheel_y_m, EV14_WHEEL_COUNT) ||
-        !finite_array(p->wheel_inertia_kgm2, EV14_WHEEL_COUNT) ||
-        !finite_array(p->static_camber_rad, EV14_WHEEL_COUNT)) return 0;
     if (!(p->tire_vertical_damping_Nspm >= 0.0 && p->camber_thrust_Nprad >= 0.0 &&
           p->antiroll_front_Nmrad >= 0.0 && p->antiroll_rear_Nmrad >= 0.0 &&
           p->front_gear_ratio > 0.0 && p->rear_gear_ratio > 0.0 &&
           p->front_gear_efficiency > 0.0 && p->front_gear_efficiency <= 1.0 &&
           p->rear_gear_efficiency > 0.0 && p->rear_gear_efficiency <= 1.0 &&
-          p->front_motor_torque_max_Nm > 0.0 && p->rear_motor_torque_max_Nm > 0.0 &&
-          p->front_motor_regen_max_Nm >= 0.0 && p->rear_motor_regen_max_Nm >= 0.0 &&
-          p->front_motor_power_max_W > 0.0 && p->rear_motor_power_max_W > 0.0 &&
+          p->front_motor_torque_max_Nm > 0.0 && p->front_motor_torque_max_Nm <= 1.0e6 &&
+          p->rear_motor_torque_max_Nm > 0.0 && p->rear_motor_torque_max_Nm <= 1.0e6 &&
+          p->front_motor_regen_max_Nm >= 0.0 && p->front_motor_regen_max_Nm <= 1.0e6 &&
+          p->rear_motor_regen_max_Nm >= 0.0 && p->rear_motor_regen_max_Nm <= 1.0e6 &&
+          p->front_motor_power_max_W > 0.0 && p->front_motor_power_max_W <= 1.0e8 &&
+          p->rear_motor_power_max_W > 0.0 && p->rear_motor_power_max_W <= 1.0e8 &&
           p->front_motor_speed_max_radps > 0.0 && p->rear_motor_speed_max_radps > 0.0 &&
-          p->front_brake_torque_max_Nm > 0.0 && p->rear_brake_torque_max_Nm > 0.0 &&
-          p->drag_coefficient >= 0.0 && p->frontal_area_m2 > 0.0 &&
-          p->air_density_kgpm3 > 0.0 && p->aero_centre_height_m >= 0.0 &&
-          p->rolling_resistance_coefficient >= 0.0)) return 0;
+          p->front_brake_torque_max_Nm > 0.0 && p->front_brake_torque_max_Nm <= 1.0e6 &&
+          p->rear_brake_torque_max_Nm > 0.0 && p->rear_brake_torque_max_Nm <= 1.0e6 &&
+          p->drag_coefficient >= 0.0 && p->drag_coefficient <= 2.0 &&
+          p->frontal_area_m2 > 0.0 && p->frontal_area_m2 <= 15.0 &&
+          p->air_density_kgpm3 > 0.1 && p->air_density_kgpm3 <= 2.0 &&
+          p->aero_centre_height_m >= 0.0 && p->aero_centre_height_m <= 5.0 &&
+          p->rolling_resistance_coefficient >= 0.0 && p->rolling_resistance_coefficient <= 0.2)) return 0;
     return 1;
 }
 
@@ -210,10 +268,24 @@ int ev14_state_validate(const ev14_state_t *s)
         !isfinite(s->roll_rad) || !isfinite(s->pitch_rad) || !isfinite(s->yaw_rad) ||
         !isfinite(s->u_mps) || !isfinite(s->v_mps) || !isfinite(s->w_mps) ||
         !isfinite(s->p_radps) || !isfinite(s->q_radps) || !isfinite(s->r_radps)) return 0;
-    return finite_array(s->wheel_z_m, EV14_WHEEL_COUNT) &&
-           finite_array(s->wheel_vz_mps, EV14_WHEEL_COUNT) &&
-           finite_array(s->wheel_angle_rad, EV14_WHEEL_COUNT) &&
-           finite_array(s->wheel_omega_radps, EV14_WHEEL_COUNT);
+    if (!finite_array(s->wheel_z_m, EV14_WHEEL_COUNT) ||
+        !finite_array(s->wheel_vz_mps, EV14_WHEEL_COUNT) ||
+        !finite_array(s->wheel_angle_rad, EV14_WHEEL_COUNT) ||
+        !finite_array(s->wheel_omega_radps, EV14_WHEEL_COUNT)) return 0;
+    /* Broad passenger-vehicle envelopes; deliberately not nominal operating limits. */
+    if (fabs(s->x_m) > 1.0e8 || fabs(s->y_m) > 1.0e8 || fabs(s->z_m) > 10.0 ||
+        fabs(s->roll_rad) > 12.566370614359172 || fabs(s->pitch_rad) > 12.566370614359172 ||
+        fabs(s->yaw_rad) > 1.0e12 || fabs(s->u_mps) > 150.0 ||
+        fabs(s->v_mps) > 150.0 || fabs(s->w_mps) > 50.0 ||
+        fabs(s->p_radps) > 100.0 || fabs(s->q_radps) > 100.0 || fabs(s->r_radps) > 100.0) return 0;
+    {
+        int i;
+        for (i = 0; i < EV14_WHEEL_COUNT; ++i) {
+            if (fabs(s->wheel_z_m[i]) > 2.0 || fabs(s->wheel_vz_mps[i]) > 500.0 ||
+                fabs(s->wheel_angle_rad[i]) > 1.0e12 || fabs(s->wheel_omega_radps[i]) > 2000.0) return 0;
+        }
+    }
+    return 1;
 }
 
 static double first_order_motor_torque(double requested, double motor_speed,
@@ -539,12 +611,15 @@ int ev14_motion_assess(const ev14_params_t *p, const ev14_motion_limits_t *l,
         !isfinite(cur->timestamp_s) || !isfinite(cur->x_m) || !isfinite(cur->y_m) ||
         !isfinite(cur->speed_mps) || !isfinite(cur->longitudinal_accel_mps2) ||
         !isfinite(cur->curvature_inv_m) || !isfinite(cur->road_friction) ||
-        cur->speed_mps < 0.0 || cur->road_friction <= 0.0 ||
+        cur->speed_mps < 0.0 || cur->speed_mps > 150.0 ||
+        cur->road_friction < 0.05 || cur->road_friction > 1.5 ||
         !isfinite(l->max_road_wheel_angle_rad) || l->max_road_wheel_angle_rad <= 0.0 ||
-        l->friction_utilization_limit <= 0.0 || l->friction_utilization_limit > 1.0 ||
-        l->max_longitudinal_accel_mps2 <= 0.0 || l->max_braking_decel_mps2 <= 0.0 ||
-        l->max_curvature_rate_inv_mps <= 0.0 || l->max_accel_jerk_mps3 <= 0.0 ||
-        l->max_sample_gap_s <= 0.0) {
+        !isfinite(l->friction_utilization_limit) || l->friction_utilization_limit <= 0.0 || l->friction_utilization_limit > 1.0 ||
+        !isfinite(l->max_longitudinal_accel_mps2) || l->max_longitudinal_accel_mps2 <= 0.0 ||
+        !isfinite(l->max_braking_decel_mps2) || l->max_braking_decel_mps2 <= 0.0 ||
+        !isfinite(l->max_curvature_rate_inv_mps) || l->max_curvature_rate_inv_mps <= 0.0 ||
+        !isfinite(l->max_accel_jerk_mps3) || l->max_accel_jerk_mps3 <= 0.0 ||
+        !isfinite(l->max_sample_gap_s) || l->max_sample_gap_s <= 0.0) {
         a->flags |= EV14_FLAG_INVALID_INPUT;
         a->verdict = EV14_VERDICT_REJECT;
         return 0;
@@ -566,8 +641,9 @@ int ev14_motion_assess(const ev14_params_t *p, const ev14_motion_limits_t *l,
         a->flags |= EV14_FLAG_DYNAMIC_LIMIT;
     }
     if (prev != NULL) {
-        if (!isfinite(prev->timestamp_s) || !isfinite(prev->curvature_inv_m) ||
-            !isfinite(prev->longitudinal_accel_mps2)) {
+        if (!isfinite(prev->timestamp_s) || !isfinite(prev->x_m) || !isfinite(prev->y_m) ||
+            !isfinite(prev->speed_mps) || !isfinite(prev->curvature_inv_m) ||
+            !isfinite(prev->road_friction) || !isfinite(prev->longitudinal_accel_mps2)) {
             a->flags |= EV14_FLAG_INVALID_INPUT;
         } else {
             dt = cur->timestamp_s - prev->timestamp_s;

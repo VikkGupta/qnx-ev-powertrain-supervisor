@@ -1,0 +1,93 @@
+EV14 CRAZY MONKEY TEST v0.4.4 | seed=0x4d4f4e4b45593331 | offline API fuzz
+[PASS] null vehicle parameter pointer rejected
+[PASS] null vehicle state pointer rejected
+[PASS] null powertrain parameter pointer rejected
+[PASS] null system initialisation rejected
+[PASS] negative initial speed rejected
+[PASS] NaN initial speed rejected
+[PASS] infinite initial speed rejected
+[PASS] null evaluate arguments rejected
+[PASS] null RK4 state rejected
+[PASS] null powertrain state rejected
+[PASS] null supervisor sample rejected
+[PASS] null system input rejected
+[PASS] nominal vehicle parameters validate
+[PASS] NaN total mass rejected
+[PASS] infinite sprung mass rejected
+[PASS] negative gravity rejected
+[PASS] zero yaw inertia rejected
+[PASS] negative tire radius rejected
+[PASS] NaN corner unsprung mass rejected
+[PASS] zero static wheel load rejected
+[PASS] gear efficiency above one rejected
+[PASS] negative motor torque rating rejected
+[PASS] zero integration step rejected
+[PASS] NaN CG height rejected
+[PASS] NaN suspension friction rejected
+[PASS] nominal vehicle state validates
+[PASS] NaN yaw state rejected
+[PASS] infinite wheel speed rejected
+[PASS] absurd vehicle speed rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN steering signal rejected by plant evaluator
+[PASS] infinite front torque signal rejected
+[PASS] negative-infinite rear torque signal rejected
+[PASS] NaN grade signal rejected
+[PASS] infinite bank signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] finite extreme actuator commands do not make evaluator fail
+[PASS] finite extreme actuator commands leave finite derivatives
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] RK4 rejects zero timestep
+[PASS] RK4 rejection leaves state unchanged
+[PASS] RK4 rejects NaN timestep
+[PASS] RK4 rejects oversized timestep
+[PASS] nominal motion point is assessed
+[PASS] negative trajectory speed is rejected by verdict
+[PASS] NaN motion limit rejected
+[PASS] telemetry discontinuity is rejected by trajectory gate
+[PASS] nominal powertrain parameter set validates
+[PASS] NaN battery resistance rejected
+[PASS] motor efficiency above one rejected
+[PASS] NaN initial battery temperature rejected
+[PASS] powertrain rejects accelerator below zero
+[PASS] powertrain invalid input does not mutate state
+[PASS] powertrain rejects brake above one
+[PASS] powertrain rejects NaN front motor speed
+[PASS] powertrain rejects infinite timestep
+[PASS] powertrain rejects NaN SOC
+[PASS] NaN SOC rejection is non-mutating
+[PASS] powertrain rejects NaN pack temperature
+[PASS] NaN temperature rejection is non-mutating
+[PASS] finite under-range SOC is safely clamped or rejected
+[PASS] finite over-range SOC is safely clamped or rejected
+[PASS] integrated system initialises for monkey tests
+[PASS] NaN road-height is rejected atomically; system and telemetry are unchanged
+[PASS] system can be reinitialised after rejected malformed input
+[PASS] out-of-range road-wheel steering rejected
+[PASS] system reinitialises after steering probe
+[PASS] road friction above CLI envelope rejected by API
+[PASS] system reinitialises after friction probe
+[PASS] invalid negative supervisor mode rejected atomically
+[PASS] system reinitialises for randomized valid-input stress
+[PASS] 1000 seeded bounded random integrated input cases remain finite and within SOC envelope
+
+MONKEY SUMMARY: checks=89 passed=89 findings=0 seed=0x4d4f4e4b45593331
+MONKEY GATE: CLEAN — all API probes passed.

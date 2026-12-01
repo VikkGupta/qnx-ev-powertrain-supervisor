@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run repeatable v0.4.3 integrated manoeuvres and record a compact summary."""
+"""Run repeatable v0.4.4 integrated manoeuvres and record a compact summary."""
 from __future__ import annotations
 
 import csv
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "build" / ("vehicle_motion_system_host.exe" if sys.platform == "win32" else "vehicle_motion_system_host")
 VALIDATOR = ROOT / "tools" / "validate_motion_telemetry.py"
-OUTPUT = ROOT / "results" / "reports" / "v043_host_scenario_matrix.json"
+OUTPUT = ROOT / "results" / "reports" / "v044_host_scenario_matrix.json"
 SCENARIO_DIR = ROOT / "results" / "scenarios"
 
 CASES = [
@@ -30,7 +30,7 @@ def main() -> int:
     results = []
     SCENARIO_DIR.mkdir(parents=True, exist_ok=True)
     for case in CASES:
-        csv_path = SCENARIO_DIR / f"v043_{case['name']}.csv"
+        csv_path = SCENARIO_DIR / f"v044_{case['name']}.csv"
         with csv_path.open("w", encoding="utf-8", newline="") as handle:
             run = subprocess.run(
                 [str(EXE), *map(str, case["args"])],
@@ -109,7 +109,7 @@ def main() -> int:
               f"SOC={record['final_soc_pct']:.3f}%, integrity rows={integrity_rows}")
 
     report = {
-        "release": "0.4.3",
+        "release": "0.4.4",
         "test_type": "host integrated scenario matrix",
         "evidence_boundary": "Host simulation only; not QNX target or physical-vehicle validation.",
         "case_count": len(results),

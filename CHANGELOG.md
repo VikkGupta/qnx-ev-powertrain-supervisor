@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.4.4 — EV14 robustness hardening
+
+### Added / changed
+- Complete finite and physical-range validation for EV14 vehicle/powertrain parameter sets and vehicle states.
+- Transactional integrated control update: a rejected step leaves system state and output telemetry unchanged.
+- Consistent API bounds for road-wheel steering, road friction, grade, bank and individual road heights.
+- Strict CLI parsing rejects NaN, infinity, malformed/partial numeric tokens and unexpected extra arguments.
+- Strict schema-v1 CSV validation checks exact 66-column header/order, schema version, enums, hexadecimal flags and known bit masks.
+- Deterministic monkey gate now exits non-zero when C API findings remain.
+- 89 C API probes, 11 CLI probes and 11 CSV validator cases are part of the host acceptance workflow.
+
+### Validation evidence
+- GCC and Clang host regression: 141/141 existing assertions passed.
+- 49 selected C defaults match the nominal EV14 JSON register; nominal vehicle and powertrain parameters are unchanged.
+- Four integrated manoeuvre scenarios and all 89 C API, 11 CLI and 11 CSV monkey expectations passed on the host.
+- Clang AddressSanitizer/UndefinedBehaviorSanitizer and static analysis completed without diagnostics.
+- MSVC and QNX v0.4.4 build/runtime remain pending user-side verification. The v0.4.3 QNX baseline reproduced the same eight C API findings as the host baseline.
+
+### Scope boundary
+- This release hardens input handling and fault containment; it does not change the EV14 nominal model equations or parameter calibration.
+- No physical-vehicle correlation, hard-real-time performance, ASIL capability or ISO 26262 compliance is claimed.
+
+
+## 0.4.3 — Integrated EV14 vehicle-motion system
+
+### Added
+- Integrated single-process EV14 vehicle-motion executable (`vehicle_motion_system`).
+- EV14-specific 700 V / 120 Ah battery and dual-motor AWD powertrain model using the v0.1 parameter register.
+- Front/rear motor torque, speed and power limits; signed battery current/power model; regen limits and friction-brake blending.
+- Steering and friction-brake actuator lag/rate limits.
+- EV14-specific independent battery observer and motion-mode arbitration.
+- 100 Hz integrated CSV telemetry schema and QNX-to-Windows SCP fetch script.
+- Offline integrated HTML dashboard with embedded host reference data and QNX CSV import.
+- Parameter consistency, telemetry schema checks and new integrated powertrain/supervisor/system host tests.
+
+### Preserved
+- Existing v0.4 powertrain model and integrity observer remain unchanged and retain their original low-voltage illustrative parameter set.
+- Standalone 14-DOF model and v0.4.2 test suites remain available.
+
+### Validation
+- Host regression: 141 assertions passed across six suites.
+- Parameter register consistency: 49 selected C defaults match the JSON register.
+- Host integrated reference run: 300 records / 3 seconds, 1 kHz plant integration and 100 Hz control logging; CSV schema validation passed.
+- Subsequent QNX x86_64 validation (1 Dec 2026): the integrated executable completed 10 s / 1,000 supervisory rows / 10,000 physics steps in both straight-acceleration and steering-acceleration cases; CSV files contained 1,001 lines and passed the schema-v1 validator after transfer.
+- Host–QNX correlation compared 1,000 aligned records per scenario; final values and categorical outputs matched, and reported numerical differences were at floating-point round-off scale (largest displayed residual difference approximately 2.91e-11 W). No categorical mismatches were reported.
+- The v0.4.3 QNX C API monkey baseline reproduced 8 findings in 87 checks (79 passed); the v0.4.3 C harness nevertheless returned exit code 0, corrected in v0.4.4.
+
+### Scope boundary
+- v0.4.3 integrated EV14 operation is one process. It is not connected through the original v0.4 protocol-v3 IPC services.
+- Dashboard telemetry uses a QNX-generated CSV file copied by SCP; live streaming is deferred.
+- No real-vehicle correlation, hard-real-time performance or functional-safety certification is claimed.
+
 ## 0.4.2 — 14-DOF full-car model implementation
 
 **Release type:** new standalone vehicle-dynamics implementation plus architecture/specification update.
@@ -36,30 +88,3 @@ Documentation/design-only increment. Introduced an initial 7-DOF planar design a
 ## 0.4.0 — Cross-domain integrity engine
 
 Added a supervisor-owned independent battery thermal observer, five physical residuals, persistence tracking and host integrity tests. Current IPC protocol v3.
-
-## [0.4.3] - 2026-12-01
-
-### Added
-- Integrated single-process EV14 vehicle-motion executable (`vehicle_motion_system`).
-- EV14-specific 700 V / 120 Ah battery and dual-motor AWD powertrain model using the v0.1 parameter register.
-- Front/rear motor torque, speed and power limits; signed battery current/power model; regen limits and friction-brake blending.
-- Steering and friction-brake actuator lag/rate limits.
-- EV14-specific independent battery observer and motion-mode arbitration.
-- 100 Hz integrated CSV telemetry schema and QNX-to-Windows SCP fetch script.
-- Offline integrated HTML dashboard with embedded host reference data and QNX CSV import.
-- Parameter consistency, telemetry schema checks and new integrated powertrain/supervisor/system host tests.
-
-### Preserved
-- Existing v0.4 powertrain model and integrity observer remain unchanged and retain their original low-voltage illustrative parameter set.
-- Standalone 14-DOF model and v0.4.2 test suites remain available.
-
-### Validation
-- Host regression: 141 assertions passed across six suites.
-- Parameter register consistency: 47 selected C defaults match the JSON register.
-- Host integrated reference run: 300 records / 3 seconds, 1 kHz plant integration and 100 Hz control logging; CSV schema validation passed.
-- QNX build and target runtime for the new integrated v0.4.3 executable are pending user-side verification.
-
-### Scope boundary
-- v0.4.3 integrated EV14 operation is one process. It is not connected through the original v0.4 protocol-v3 IPC services.
-- Dashboard telemetry uses a QNX-generated CSV file copied by SCP; live streaming is deferred.
-- No real-vehicle correlation, hard-real-time performance or functional-safety certification is claimed.

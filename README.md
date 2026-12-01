@@ -1,12 +1,12 @@
 # QNX Integrated Vehicle Dynamics & Motion Supervisor
 
-**Release:** `0.4.3`
+**Release:** `0.4.4`
 **Target:** QNX SDP 8.0, x86_64 VMware target; portable host regression with MSVC or GCC/Clang
 **Telemetry:** CSV schema 1, 100 Hz supervisory/control records; 1 kHz vehicle integration
 
-## What v0.4.3 adds
+## What v0.4.4 adds
 
-v0.4.3 integrates the 14-DOF vehicle model with a matching 800-V-class dual-motor AWD powertrain and a new supervisory integrity observer. The integrated path is a **single QNX executable** (`vehicle_motion_system`) suitable for the single-controller prototype architecture.
+v0.4.3 introduced the integrated 14-DOF vehicle model, matching 700 V-class dual-motor AWD powertrain and supervisory integrity observer in a single QNX executable (`vehicle_motion_system`). v0.4.4 hardens that integrated path against malformed inputs, invalid parameter/state values, partial state updates and corrupted telemetry. The nominal vehicle and powertrain calibration values are unchanged.
 
 The integrated execution loop combines:
 
@@ -52,18 +52,18 @@ Scenario / driver request / road input
         Offline HTML dashboard
 ```
 
-The EV14 plant, EV14 powertrain and EV14 supervisor are compiled into one application. The original three-process v0.4 architecture remains as a separate legacy test path. v0.4.3 does not claim that the legacy protocol-v3 services are IPC-connected to the new EV14 plant.
+The EV14 plant, EV14 powertrain and EV14 supervisor are compiled into one application. The original three-process v0.4 architecture remains as a separate legacy test path. v0.4.4 does not claim that the legacy protocol-v3 services are IPC-connected to the new EV14 plant.
 
 ## Build and test on Windows
 
 Open **Visual Studio 2026 Developer PowerShell** or an x64 Native Tools Command Prompt, then:
 
 ```powershell
-cd C:\path\to\qnx-ev-powertrain-v0.4.3
+cd C:\path\to\qnx-ev-powertrain-v0.4.4
 .\build_host_tests.cmd
 ```
 
-This compiles and runs six host regression suites, checks selected C defaults against the JSON parameter register, generates `results/raw/v043_host_reference.csv`, validates the CSV schema and rebuilds the offline dashboard.
+This compiles and runs the six existing host regression suites plus the deterministic C API monkey gate, checks selected C defaults against the JSON parameter register, generates `results/raw/v044_host_reference.csv`, runs the four-scenario matrix, exercises invalid CLI arguments and corrupted CSV cases, validates the schema and rebuilds the offline dashboard.
 
 Alternatively, with GCC or Clang and Python 3:
 
@@ -71,14 +71,33 @@ Alternatively, with GCC or Clang and Python 3:
 ./build_host_tests.sh
 ```
 
-The suite currently contains 141 assertions across the legacy model, legacy integrity, EV14 dynamics, EV14 powertrain, EV14 supervisor and integrated vehicle-motion system. It also runs four 5-second host manoeuvres and saves their CSVs under `results/scenarios/` plus a summary JSON under `results/reports/`.
+The suite currently contains 141 assertions across the legacy model, legacy integrity, EV14 dynamics, EV14 powertrain, EV14 supervisor and integrated vehicle-motion system. It runs four 5-second host manoeuvres and saves their CSVs under `results/scenarios/` plus a summary JSON under `results/reports/`. The monkey suite checks 89 C API cases, 11 CLI cases and 11 CSV cases.
+
+
+## Adversarial / monkey testing
+
+The full Windows host script runs 87 deterministic C API probes, 11 malformed CLI cases and 11 CSV corruption cases. A clean run ends with `MONKEY GATE: CLEAN` and exit code 0. Any remaining finding makes the acceptance script fail. The C harness uses seed `0x4d4f4e4b45593331` and also executes 1,000 seeded bounded-random valid-input steps.
+
+For a focused Windows run, use:
+
+```powershell
+.\build_monkey_tests.cmd
+```
+
+For the QNX target C API baseline, open QNX Local Terminal and run:
+
+```cmd
+build_qnx_monkey_test.cmd
+```
+
+Deploy `build\vehicle_motion_monkey` to QNX and run it from the QNX shell. It is an offline in-memory test; it does not operate physical actuators or connect to the legacy IPC processes. Exit code 0 with 89/89 checks and zero findings is required for the QNX monkey gate.
 
 ## Build for QNX
 
 Open **VS Code → QNX Commands → Open QNX Local Terminal**. Verify `QNX_HOST`, `QNX_TARGET` and `qcc` are available, then:
 
 ```cmd
-cd C:\path\to\qnx-ev-powertrain-v0.4.3
+cd C:\path\to\qnx-ev-powertrain-v0.4.4
 build.cmd
 ```
 
@@ -109,9 +128,9 @@ Run from the QNX shell:
 ```sh
 cd /data/home/qnxuser
 chmod 755 vehicle_motion_system
-./vehicle_motion_system 10 40 2 0.35 0 0.95 > vehicle_motion_v043.csv
-wc -l vehicle_motion_v043.csv
-tail -n 2 vehicle_motion_v043.csv
+./vehicle_motion_system 10 40 2 0.35 0 0.95 > vehicle_motion_v044.csv
+wc -l vehicle_motion_v044.csv
+tail -n 2 vehicle_motion_v044.csv
 ```
 
 Arguments are:
@@ -131,32 +150,33 @@ From the extracted Windows project directory, run in PowerShell:
 .\tools\fetch_qnx_telemetry.ps1
 ```
 
-By default, the script fetches `/data/home/qnxuser/vehicle_motion_v043.csv` from `qnxuser@192.168.12.128` to `results/raw/qnx_vehicle_motion_v043.csv` and runs the CSV validator when Python is available.
+By default, the script fetches `/data/home/qnxuser/vehicle_motion_v044.csv` from `qnxuser@192.168.12.128` to `results/raw/qnx_vehicle_motion_v044.csv` and runs the CSV validator when Python is available.
 
 Open:
 
 ```text
-dashboard\QNX_v0.4.3_Integrated_Dashboard.html
+dashboard\QNX_v0.4.4_Integrated_Dashboard.html
 ```
 
-The dashboard opens with an embedded host reference run. Select **Load QNX CSV** to load the fetched target run. It is an offline, file-based handoff. There is no live TCP/HTTP telemetry stream in v0.4.3.
+The dashboard opens with an embedded host reference run. Select **Load QNX CSV** to load the fetched target run. It is an offline, file-based handoff. There is no live TCP/HTTP telemetry stream in v0.4.4.
 
 The dashboard has views for overview, body/wheel dynamics, powertrain torque and power, regen/friction blending, battery and integrity residuals, supervisor decisions, and raw data. Plotly is bundled locally under `dashboard/vendor/`; internet access is not required.
 
 ## Parameter integrity and model scope
 
-The EV14 C defaults are checked against the JSON register by `tools/check_ev14_parameter_consistency.py`. The check covers 47 selected C defaults, including vehicle mass and wheelbase, battery voltage/energy-related values and limits, front/rear motors, gearing, efficiencies and brake limits.
+The EV14 C defaults are checked against the JSON register by `tools/check_ev14_parameter_consistency.py`. The check covers 49 selected C defaults, including vehicle mass and wheelbase, battery voltage/energy-related values and limits, front/rear motors, gearing, efficiencies and brake limits.
 
 The vehicle remains an **illustrative nominal passenger-EV model**, not an OEM-calibrated or measured vehicle. The linear combined-slip tire model and lumped suspension assumptions are prototype models. Continuous motor-power ratings and base-speed anchors are retained and parameter-checked, but a motor thermal/time-at-peak model is not implemented yet; runtime propulsion limiting currently uses peak torque, peak power, motor maximum speed and pack-level limits. Results must not be interpreted as physical-vehicle correlation or safety validation.
 
-## v0.4.3 validation boundary
+## v0.4.4 validation boundary
 
-Host regression and reference telemetry generation are automated. QNX compilation, deployment and runtime of the new integrated executable must be completed on the user's QNX SDP 8.0 / VMware environment. Host–QNX numerical correlation, fault injection on target, performance/timing characterization and real-vehicle correlation remain outstanding. No ASIL or production-safety claim is made.
+GCC and Clang host regression, the C API monkey suite, invalid CLI/CSV cases, reference telemetry, the four-scenario matrix, Clang ASan/UBSan and Clang static analysis have passed in the authoring environment. MSVC validation and QNX v0.4.4 compilation/deployment/runtime of both `vehicle_motion_system` and `vehicle_motion_monkey` remain user-side gates. The v0.4.3 QNX baseline reproduced eight C API findings; v0.4.4 target-side resolution has not yet been verified. Host–QNX numerical correlation for v0.4.4, performance/timing characterization and real-vehicle correlation remain outstanding. No ASIL or production-safety claim is made.
 
 See:
 
 - `docs/v043_integration_design.md`
+- `docs/v044_hardening.md`
 - `docs/vehicle_motion_architecture_v0.3.md`
-- `docs/v043_validation_plan.md`
-- `docs/release_test_report_v0.4.3.md`
+- `docs/v044_validation_plan.md`
+- `docs/release_test_report_v0.4.4.md`
 - `PERSON_A_HANDOFF.md`

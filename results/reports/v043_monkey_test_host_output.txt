@@ -1,0 +1,126 @@
+
+=== C API monkey harness ===
+EV14 CRAZY MONKEY TEST v0.4.3 | seed=0x4d4f4e4b45593331 | offline API fuzz
+[PASS] null vehicle parameter pointer rejected
+[PASS] null vehicle state pointer rejected
+[PASS] null powertrain parameter pointer rejected
+[PASS] null system initialisation rejected
+[PASS] negative initial speed rejected
+[PASS] NaN initial speed rejected
+[PASS] infinite initial speed rejected
+[PASS] null evaluate arguments rejected
+[PASS] null RK4 state rejected
+[PASS] null powertrain state rejected
+[PASS] null supervisor sample rejected
+[PASS] null system input rejected
+[PASS] nominal vehicle parameters validate
+[PASS] NaN total mass rejected
+[PASS] infinite sprung mass rejected
+[PASS] negative gravity rejected
+[PASS] zero yaw inertia rejected
+[PASS] negative tire radius rejected
+[PASS] NaN corner unsprung mass rejected
+[PASS] zero static wheel load rejected
+[PASS] gear efficiency above one rejected
+[PASS] negative motor torque rating rejected
+[PASS] zero integration step rejected
+[FINDING] FINDING: NaN CG height is currently accepted by parameter validation
+[FINDING] FINDING: NaN suspension friction is currently accepted by parameter validation
+[PASS] nominal vehicle state validates
+[PASS] NaN yaw state rejected
+[PASS] infinite wheel speed rejected
+[FINDING] FINDING: physically absurd finite vehicle speed passes finite-only state validation
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN unsprung displacement rejected
+[PASS] NaN steering signal rejected by plant evaluator
+[PASS] infinite front torque signal rejected
+[PASS] negative-infinite rear torque signal rejected
+[PASS] NaN grade signal rejected
+[PASS] infinite bank signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] NaN individual wheel brake signal rejected
+[PASS] infinite individual road-height signal rejected
+[PASS] NaN individual friction signal rejected
+[PASS] finite extreme actuator commands do not make evaluator fail
+[PASS] finite extreme actuator commands leave finite derivatives
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] extreme wheel brake request is bounded
+[PASS] RK4 rejects zero timestep
+[PASS] RK4 rejection leaves state unchanged
+[PASS] RK4 rejects NaN timestep
+[PASS] RK4 rejects oversized timestep
+[PASS] nominal motion point is assessed
+[PASS] negative trajectory speed is rejected by verdict
+[FINDING] FINDING: NaN longitudinal acceleration limit is not rejected
+[PASS] telemetry discontinuity is rejected by trajectory gate
+[PASS] nominal powertrain parameter set validates
+[PASS] NaN battery resistance rejected
+[PASS] motor efficiency above one rejected
+[FINDING] FINDING: NaN initial battery temperature passes powertrain parameter validation
+[PASS] powertrain rejects accelerator below zero
+[PASS] powertrain invalid input does not mutate state
+[PASS] powertrain rejects brake above one
+[PASS] powertrain rejects NaN front motor speed
+[PASS] powertrain rejects infinite timestep
+[PASS] powertrain rejects NaN SOC
+[PASS] NaN SOC rejection is non-mutating
+[PASS] powertrain rejects NaN pack temperature
+[PASS] NaN temperature rejection is non-mutating
+[PASS] finite under-range SOC is safely clamped or rejected
+[PASS] finite over-range SOC is safely clamped or rejected
+[PASS] integrated system initialises for monkey tests
+[FINDING] FINDING: NaN road-height is not rejected atomically (step may partially mutate powertrain state)
+[PASS] system can be reinitialised after rejected malformed input
+[FINDING] FINDING: finite steering request beyond configured road-wheel limit is accepted/clamped
+[PASS] system reinitialises after steering probe
+[FINDING] FINDING: road friction above configured CLI envelope accepted by API
+[PASS] system reinitialises for randomized valid-input stress
+[PASS] 1000 seeded bounded random integrated input cases remain finite and within SOC envelope
+
+MONKEY SUMMARY: checks=87 passed=79 findings=8 seed=0x4d4f4e4b45593331
+Finding count is exploratory; review each finding before changing acceptance criteria.
+
+=== CLI invalid-argument monkey tests ===
+[FINDING] CLI non-numeric initial speed: exit=0; expected_reject=True
+[FINDING] CLI NaN steering: exit=0; expected_reject=True
+[FINDING] CLI infinite accelerator: exit=0; expected_reject=True
+[FINDING] CLI negative-infinite brake: exit=0; expected_reject=True
+[FINDING] CLI NaN road friction: exit=0; expected_reject=True
+[PASS] CLI negative speed: exit=2; expected_reject=True
+[PASS] CLI duration above 120 s: exit=2; expected_reject=True
+[PASS] CLI steering above 35 deg: exit=2; expected_reject=True
+[PASS] CLI accelerator above one: exit=2; expected_reject=True
+[PASS] CLI friction above CLI limit: exit=2; expected_reject=True
+[FINDING] CLI unexpected extra argument: exit=0; expected_reject=True
+
+=== CSV corruption / parser monkey tests ===
+[PASS] CSV baseline_valid: exit=0; expected_reject=False
+[PASS] CSV missing_column: exit=1; expected_reject=True
+[PASS] CSV nan_signal: exit=1; expected_reject=True
+[PASS] CSV sequence_gap: exit=1; expected_reject=True
+[PASS] CSV soc_out_of_range: exit=1; expected_reject=True
+[PASS] CSV voltage_out_of_range: exit=1; expected_reject=True
+[FINDING] CSV bad_motion_mode: exit=0; expected_reject=True
+         validator response: Telemetry validation PASSED: 300 records, 66 columns, t=0.01–3 s. Final mode=FLYING; SOC=79.938%; pack voltage=764.90 V.
+[FINDING] CSV bad_motion_verdict: exit=0; expected_reject=True
+         validator response: Telemetry validation PASSED: 300 records, 66 columns, t=0.01–3 s. Final mode=NORMAL; SOC=79.938%; pack voltage=764.90 V.
+[FINDING] CSV bad_hex_flags: exit=0; expected_reject=True
+         validator response: Telemetry validation PASSED: 300 records, 66 columns, t=0.01–3 s. Final mode=NORMAL; SOC=79.938%; pack voltage=764.90 V.
+[FINDING] CSV unknown_schema_version: exit=0; expected_reject=True
+         validator response: Telemetry validation PASSED: 300 records, 66 columns, t=0.01–3 s. Final mode=NORMAL; SOC=79.938%; pack voltage=764.90 V.
+
+Monkey report: /mnt/data/qnx-ev-powertrain-v0.4.3/results/reports/v043_monkey_test.json
+MONKEY SUMMARY: cases=22 expectations_passed=12 expectations_failed=10 findings=18
+MONKEY GATE: FINDINGS DETECTED — review and fix before v0.5 acceptance.
