@@ -1,135 +1,277 @@
-# QNX EV Powertrain Supervisor
+# QNX EV Powertrain Supervisor — JEV Python Advisory Pipeline
 
-**QNX-based electric-vehicle powertrain and integrity-monitoring research prototype**  
-**Member B workstream:** Python, telemetry data engineering, diagnostic ML and experimental analysis
+**Project:** QNX mixed-criticality, AI-assisted vehicle-motion and powertrain supervisor  
+**Member B workstream:** Python telemetry engineering, deterministic feature extraction and JEV advisory preparation  
+**Current Python branch:** `feature/python-ai-pipeline`  
+**Current reference baseline:** v0.4.4 integrated EV14 telemetry, consumed offline from a reference CSV
 
-> Educational engineering prototype. This repository is not a production BMS, motor controller, vehicle ECU or safety-certified system. Nothing in this project should be used to control a real vehicle.
+> **Educational research prototype only.** This project is not a production battery-management system, motor controller, vehicle ECU or safety-certified system. It must not be used to control a real vehicle. The Python/JEV component is advisory only; deterministic QNX logic retains authority over vehicle behaviour and actuation.
 
 ---
 
 ## 1. Project overview
 
-The project explores a QNX-based electric-vehicle powertrain supervision architecture and a companion host-side Python workflow for analysing simulation telemetry and developing diagnostic models.
+The wider project is a QNX-based electric-vehicle powertrain and vehicle-motion supervision demonstrator. The C vehicle model produces vehicle, powertrain, battery and supervisory telemetry. A deterministic supervisor checks operating constraints and integrity conditions.
 
-The work is divided into two collaborating workstreams:
+The **JEV (intelligent advisory) workstream** adds a host-side Python pipeline that can interpret this telemetry, derive useful features, assess evidence and eventually produce constrained diagnostic recommendations.
 
-| Workstream | Primary responsibility | Main outputs |
-|---|---|---|
-| **Member A — QNX / C** | QNX processes, vehicle and powertrain models, deterministic integrity monitoring, C inference integration and QNX target verification | C implementation, shared interfaces, simulator telemetry, QNX build/runtime evidence |
-| **Member B — Python / data / AI** | Telemetry ingestion and validation, feature engineering, synthetic scenario generation, model training/evaluation, model export and experimental analysis | Python tools, validated datasets, feature pipeline, model artifacts, metrics and plots |
+The intended division of responsibility is:
 
-Python runs on the development host for offline data preparation, training and analysis. It is **not part of the current QNX real-time control path**. The intended AI output is an advisory diagnostic class and confidence/validity indication. It must not issue motor torque commands, relax powertrain limits, clear a SAFE state or replace deterministic protection logic.
+| Workstream | Main responsibility |
+|---|---|
+| **Member A — C / QNX / vehicle system** | Vehicle and powertrain model, deterministic supervisor, QNX target build and runtime, receiver/arbiter, and approval of shared interfaces |
+| **Member B — Python / data / JEV** | Telemetry ingestion and validation, signal/flag/residual documentation, deterministic feature engineering, scenario datasets, JEV advisory, offline evaluation and interface proposal |
 
-## 2. Important baseline and branch context
+### Authority boundary
 
-The repository has evolved through several increments. The following baselines must not be treated as interchangeable:
+JEV must never issue direct motor-torque, brake or steering commands; increase physical limits; disable deterministic checks; or override a QNX supervisor decision. It may propose only an approved, conservative recommendation. The QNX deterministic arbiter independently validates any future advisory and retains final authority.
 
-1. **Legacy v0.2 vertical slice:** the three-process QNX C application described in the original repository baseline (`vehicle_plant`, `powertrain_limits` and `vehicle_supervisor`). The Member B feature branch was initially created from this older baseline.
-2. **v0.4.4 integrated EV14 reference:** a newer integrated vehicle-motion application and its host-generated reference telemetry. The file currently used by Member B, `data/reference/v044_host_reference.csv`, was obtained from the newer workstream for offline Python analysis. Its existence on this branch does not mean that the legacy v0.2 QNX executables implement the v0.4.4 application.
-3. **EVPS-SYS-IF-001 v0.1 design proposal:** a future 7-DOF / dual-motor / protocol-v4 architecture. It is a design document, not proof that those interfaces or functions are implemented in the current branch.
+### Current execution mode
 
-Always confirm the target application, telemetry schema and feature interface with both members before integrating code across branches. In particular, do not mix the legacy protocol-v3 services, the v0.4.4 EV14 telemetry model and the design-only protocol-v4 proposal.
+The Python pipeline currently operates **offline on the development host**. It reads a v0.4.4 reference CSV generated by the C application. A live Python-to-QNX transport has not been implemented. UDP has been discussed as a possible demonstration transport, but no wire protocol or integration interface is frozen.
+
+---
+
+## 2. Baseline and branch context
+
+The repository has evolved through different project increments. They must not be treated as interchangeable:
+
+1. **Legacy v0.2 vertical slice:** the older three-process QNX application (`vehicle_plant`, `powertrain_limits`, `vehicle_supervisor`) described in the original repository baseline. The Python feature branch was initially created from this older baseline.
+2. **v0.4.4 integrated EV14 reference:** a newer integrated 14-DOF vehicle-motion application with dual-motor AWD powertrain and schema-v1 CSV telemetry. The current Member B reference file, `data/reference/v044_host_reference.csv`, comes from this newer workstream and is used for offline analysis.
+3. **Future JEV integration:** an external Python advisory process and a QNX-side deterministic receiver/arbiter are intended, but the communication contract and final runtime feature set remain subject to joint review.
+
+The fact that v0.4.4 telemetry is present in the Member B working tree does **not** mean that the legacy v0.2 executables in this branch implement the complete v0.4.4 application. Do not mix legacy protocol-v3 services, v0.4.4 EV14 telemetry, or any separate design-only interface proposal.
 
 ### Collaboration branches
 
 | Branch | Purpose |
 |---|---|
 | `main` | Stable project baseline |
-| `feature/qnx-integrity-c` | Member A's QNX/C development |
-| `feature/python-ai-pipeline` | Member B's Python, data and AI development |
-| `integration/v04-ai` | Joint integration and release-candidate work |
+| `feature/qnx-integrity-c` | Member A's C/QNX development |
+| `feature/python-ai-pipeline` | Member B's Python/data/JEV development |
+| `integration/v04-ai` | Joint integration work, when agreed |
 
-Member B changes should be developed on `feature/python-ai-pipeline`, not directly on `main` or Member A's feature branch. Shared schema, feature-order and C/Python interface changes require review by both members.
+Member B should work on `feature/python-ai-pipeline`, not directly on `main` or Member A's feature branch. Coordinate cross-boundary changes with Member A.
 
 ---
 
-## 3. Current implementation status
+## 3. Current Member B implementation status
 
-### Member B — completed host-side work
+### Implemented Python modules
 
-| Component | Current status | Description |
+| File | Status | Responsibility |
 |---|---|---|
-| `scripts/inspect_telemetry.py` | Implemented and run | Loads the reference CSV and reports dimensions, columns and sample records |
-| `scripts/summarize_telemetry.py` | Implemented and run | Reports missing values, selected signal statistics, sampling interval, sequence continuity, motion modes and flag counts; includes an event-detail section for powertrain-limit records |
+| `scripts/inspect_telemetry.py` | Implemented and run | Inspects CSV dimensions, field names and sample records |
+| `scripts/summarize_telemetry.py` | Implemented and run | Summarises missing values, selected statistics, sample intervals, sequence continuity, modes and flag counts; reports powertrain-limit records |
 | `scripts/telemetry_io.py` | Implemented | Reusable CSV loading and initial schema, numeric, timestamp, sequence, flag-format and basic physical-range validation |
-| `scripts/validate_telemetry.py` | Implemented and run | Runs the reusable validator against the reference dataset |
-| `scripts/test_telemetry_io.py` | Implemented and run | Unit tests for valid data and malformed/invalid inputs |
+| `scripts/validate_telemetry.py` | Implemented and run | Runs the reusable validator against the reference CSV |
+| `scripts/test_telemetry_io.py` | Implemented | Automated tests for valid and invalid telemetry inputs |
+| `scripts/verify_signal_dictionary.py` | Implemented and run | Checks that the signal dictionary covers the reference CSV header without missing, extra or duplicate signal names |
+| `scripts/feature_extraction.py` | Implemented and run | Calculates seven per-record features and four temporal features; writes structured JSON |
+| `scripts/test_feature_extraction.py` | Implemented | Tests the seven basic features, invalid inputs and evidence identifiers |
+| `scripts/test_temporal_features.py` | Implemented | Tests rates of change, rolling windows, missing-input behaviour and evidence identifiers |
 
-**Latest reported test result:** 15 unit tests passed. The reference dataset also passed all validation checks currently implemented in `telemetry_io.py`.
+### Latest reported test result
 
-The current validator is an initial validation layer, not a complete specification of every one of the 66 telemetry fields or every physical operating envelope. Its ranges are basic sanity constraints and must be refined against the authoritative simulator/interface specification.
+**29 tests passed** using:
 
-### Reference telemetry checkpoint
-
-Dataset: `data/reference/v044_host_reference.csv`  
-Schema version: `1`  
-Records: `300`  
-Columns: `66`  
-Time span: `0.01 s` to `3.00 s`  
-Sampling interval: `0.01 s` (100 Hz supervisory telemetry)
-
-Initial inspection found:
-
-- No empty cells in the inspected CSV.
-- Strictly increasing timestamps at a constant 10 ms interval.
-- 300 unique, continuous sequence numbers.
-- All 300 records report `motion_mode = NORMAL`.
-- `integrity_flags`, `persistent_integrity_flags` and `motion_flags` are zero for all records.
-- Six records (sequences 295–300; 2.95–3.00 s) contain `powertrain_limit_flags = 0x00000002`.
-- In those six records, requested and applied front/rear torque values were equal in the current event-detail report.
-
-**Flag interpretation is pending confirmation from Member A.** The non-zero value must not be described as a fault, derating event or a particular limit until its authoritative bit definition is confirmed. The present three-second nominal reference file does not, by itself, provide a representative fault-training dataset.
-
-### Current work not yet completed
-
-- Full validation of all fields and physically meaningful ranges.
-- Confirmation of powertrain flag bit definitions and residual equations/units.
-- Feature engineering and leakage review.
-- Reproducible synthetic scenario/data generator and labelled fault runs.
-- Train/validation/test datasets split by complete run or scenario seed.
-- Rule-based diagnostic baseline and ML model training/evaluation.
-- Model export to a generated C header/manifest and Python-to-C parity vectors.
-- AI inference integration and target-side QNX verification.
-
----
-
-## 4. Repository layout
-
-The Member B workstream is being organised as follows:
-
-```text
-qnx-ev-powertrain-supervisor/
-├── common/                         # Shared C message definitions (legacy baseline)
-├── src/                            # QNX C application sources (legacy baseline)
-├── scripts/
-│   ├── inspect_telemetry.py         # CSV structure inspection
-│   ├── summarize_telemetry.py       # Exploratory statistics and event summary
-│   ├── telemetry_io.py              # Reusable loading and validation functions
-│   ├── validate_telemetry.py        # Run the telemetry validator
-│   └── test_telemetry_io.py         # Unit tests for telemetry validation
-├── data/
-│   └── reference/
-│       └── v044_host_reference.csv  # Reference telemetry used for offline analysis
-├── docs/                            # Architecture, interface and project notes
-├── results/                         # Generated reports/plots (ignored by Git)
-├── build/                           # Generated QNX binaries (ignored by Git)
-├── build.cmd                        # Legacy QNX build script
-└── README.md
+```powershell
+python -m pytest -v scripts
 ```
 
-The exact contents may evolve as the Python pipeline grows. Do not commit generated binaries, SDK files, VMware images, credentials, private keys or local IDE settings. The `.gitignore` currently excludes build outputs, results, logs, Python cache files and `.vscode/` settings.
+This is host-side Python test evidence. It does not establish QNX target verification, vehicle-model validity or functional safety.
 
-**Reference-data tracking:** the reference CSV is currently present in the Member B working tree. Before committing it, confirm that its provenance, sharing permission, file size and the team's repository policy permit tracking it in Git. If it should remain external, document how teammates obtain it and keep it out of commits.
+### Feature extraction status
+
+The current feature contract is labelled `feature-contract-v0.2`. It contains **11 implemented features**:
+
+**Basic per-record features (7):**
+
+| Feature | Derivation |
+|---|---|
+| `speed_kph` | `speed_mps × 3.6` |
+| `absolute_thermal_residual_C` | `abs(thermal_residual_C)` |
+| `absolute_voltage_residual_V` | `abs(voltage_residual_V)` |
+| `absolute_terminal_power_residual_W` | `abs(terminal_power_residual_W)` |
+| `absolute_conversion_residual_W` | `abs(conversion_residual_W)` |
+| `absolute_soc_current_residual` | `abs(soc_current_residual)` |
+| `voltage_current_power_W` | `battery_voltage_V × battery_current_A` |
+
+**Temporal features (4):**
+
+| Feature | Derivation |
+|---|---|
+| `thermal_residual_rate_C_per_s` | Change in thermal residual divided by the elapsed time between adjacent samples |
+| `rolling_mean_100_samples_abs_thermal_residual_C` | Mean absolute thermal residual over the latest 100 valid consecutive samples |
+| `rolling_max_100_samples_abs_thermal_residual_C` | Maximum absolute thermal residual over the latest 100 valid consecutive samples |
+| `rolling_mean_100_samples_battery_current_A` | Mean battery current over the latest 100 valid consecutive samples |
+
+The temporal rolling window is currently defined as 100 samples. The reference dataset is sampled at 100 Hz, so this is approximately a one-second sample window. The actual elapsed time from the first to the 100th sample is 0.99 seconds. The thermal-residual rate uses timestamp differences between adjacent samples.
+
+Each generated feature includes a value, unit, validity indicator, quality label, source-signal list, feature-contract version and evidence identifier. Missing or non-finite numeric inputs produce an invalid feature rather than a fabricated zero.
+
+### Latest reference-run output
+
+For the current 300-record reference CSV, the most recent extraction run reported:
+
+| Feature group | Valid records |
+|---|---:|
+| Seven basic features | 300 each |
+| Thermal residual rate | 299 |
+| Three 100-sample rolling features | 201 each |
+
+The first thermal rate cannot be calculated because there is no preceding sample. The first 99 records do not yet have a complete 100-sample rolling window. These validity counts are expected for the current regular reference dataset.
+
+Generated output:
+
+```text
+results/features/v044_host_reference_features.json
+```
+
+`results/` is generated output and is excluded from Git. Regenerate it locally using the command in Section 6.
+
+**Important interpretation:** `valid = true` means the feature calculation had usable inputs and produced a finite value. It does not mean the vehicle is healthy or that the feature is a fault diagnosis.
 
 ---
 
-## 5. Host-side Python workflow
+## 4. Reference telemetry and source-trace documentation
+
+### Reference dataset
+
+| Property | Current reference value |
+|---|---|
+| File | `data/reference/v044_host_reference.csv` |
+| Schema version | 1 |
+| Records | 300 |
+| Columns | 66 |
+| Time span | 0.01 s to 3.00 s |
+| Observed sample interval | 0.01 s (100 Hz) |
+
+The reference file is one short simulation run, not 300 independent scenarios. It is suitable for developing ingestion, validation and initial feature calculations. It is not sufficient to demonstrate multiclass diagnostic generalisation or robust ML performance.
+
+The CSV is present in the Member B working tree. Before tracking it in Git, confirm its provenance, sharing permission, size and the team's repository policy. Do not add it to commits by accident.
+
+### Source-trace documentation files
+
+| File | Purpose |
+|---|---|
+| `docs/signal_dictionary.csv` | Inventory of the 66 CSV fields with source, meaning, units, validity and availability metadata where established |
+| `docs/flag_dictionary.csv` | Source-based definitions of powertrain, integrity and motion flags and relevant enums |
+| `docs/residual_definitions.md` | Equations, operands, units, sign conventions and source references for the five EV14 residuals |
+
+The dictionary verification script checks field coverage against the CSV header. It does not, by itself, prove every semantic definition or runtime availability claim. Entries must retain their verified/provisional/unknown status.
+
+### Flag interpretation confirmed from v0.4.4 source
+
+The value `powertrain_limit_flags = 0x00000002` means **`EV14_PT_LIMIT_MOTOR_POWER`** in the powertrain flag field. The power-derived motor torque ceiling is below the peak-torque ceiling at the current motor speed. It is an active operating constraint, not automatically a fault and not proof that requested torque was reduced.
+
+In the six reference records where this bit was present, requested and applied front/rear torque values were equal in the event summary. The flag is recomputed per powertrain step rather than being a latched fault.
+
+A hexadecimal value must always be interpreted together with its specific flag field. For example, `0x02` has a different meaning in the integrity and motion flag fields.
+
+### Residual equations traced to the EV14 implementation
+
+The five residual calculations were located in the v0.4.4 source snapshot, primarily `src/ev14_supervisor.c`:
+
+1. **Thermal:** `thermal_residual_C = battery_temp_reported_C - observer_temp_C`.
+2. **Voltage:** `voltage_residual_V = measured_voltage - (OCV(SOC) - current × observer_resistance)`.
+3. **Terminal power:** `terminal_power_residual_W = battery_terminal_power_W - (battery_voltage_V × battery_current_A)`.
+4. **Conversion power:** `conversion_residual_W = terminal_power_W - expected_electrical_power_W`, where expected electrical power accounts for front/rear motor mechanical power, motoring/regen efficiencies and auxiliary power.
+5. **SOC/current:** `soc_current_residual = observed_SOC_change - expected_Coulomb_counted_SOC_change`.
+
+The SOC/current residual is dimensionless (SOC fraction), not percentage points. The first sample has no prior SOC sample for a change calculation. See `docs/residual_definitions.md` for the detailed expressions and source references.
+
+These definitions apply to the integrated EV14 implementation. Do not substitute similarly named calculations from the older legacy v0.2/v0.4 code path.
+
+### Runtime signal availability remains a separate decision
+
+Source verification and runtime availability are not the same thing. The full 66-column CSV includes model states, measurements, observer results, supervisory outputs and simulation-reference fields. In particular, `battery_temp_true_C` is internal simulated plant truth and must be treated as an offline reference/evaluation field, not a JEV runtime input.
+
+The deterministic integrity supervisor's existing input sample is narrower than the full CSV. The final JEV runtime feature contract—what arrives at the external Python component and what can be reproduced in a future C implementation—still requires joint approval by both members. Until then, candidate features are for offline analysis only.
+
+---
+
+## 5. Current architecture and next milestones
+
+### Current offline Python flow
+
+```text
+v0.4.4 reference CSV
+        |
+        v
+Telemetry loading (telemetry_io.py)
+        |
+        v
+Initial data validation
+        |
+        v
+Basic + temporal feature extraction
+        |
+        v
+Structured JSON feature dataset
+        |
+        v
+Next: feature evaluation, plots and report
+```
+
+### Intended JEV direction
+
+```text
+C vehicle model + deterministic QNX supervisor
+        |
+        v
+Telemetry snapshot / approved data export
+        |
+        v
+External Python JEV process
+  - ingestion and validation
+  - deterministic feature extraction
+  - explicit rule-based risk checks
+  - constrained AI-assisted diagnostic reasoning
+  - advisory schema validation
+        |
+        v
+Versioned advisory message (future interface)
+        |
+        v
+QNX deterministic arbiter
+  - validates schema, sequence and freshness
+  - accepts, rejects or ignores advice
+  - calculates/enforces actual permitted limits
+```
+
+The JEV process must be optional: a missing, crashed, stale or invalid advisor must not prevent deterministic QNX supervision from operating.
+
+### Milestones
+
+| Milestone | Scope | Status |
+|---|---|---|
+| 1. Reference telemetry and source traceability | Inspect/validate reference data; document signals, flags and residuals | Initial work completed; runtime feature availability still needs joint review |
+| 2. Deterministic feature extraction | Basic and temporal features, validity, tests and evaluation report | Basic 11-feature implementation and tests complete; evaluation/report still next |
+| 3. Scenario generation | Reproducible scenario manifest and controlled Python data-fault injection; coordinate physical scenarios in C | Pending |
+| 4. JEV advisory | Risk evidence, constrained output schema, UNKNOWN/abstention and output validation | Pending |
+| 5. Integration preparation | Feature contract, message schema proposal, fixed test vectors and failure semantics | Pending joint review; no live transport implemented |
+
+### Near-term next steps
+
+1. Evaluate and visualise the current 11 features over time; review ranges, trends, redundancy and limitations.
+2. Add independent tests for the remaining basic-feature calculations and stronger temporal edge cases (irregular intervals, long gaps, missing values and window reset behaviour).
+3. Agree the runtime feature-availability matrix with Member A before marking any feature deployable.
+4. Create reproducible scenario manifests and controlled Python-side sensor/data fault injection.
+5. Establish independent scenario labels and split datasets by complete run/scenario seed, not random adjacent rows.
+6. Develop transparent rule-based diagnostic checks and a constrained JEV advisory schema.
+7. Consider a compact ML baseline only if labelled scenarios and independent evaluation are ready. Custom ML training is not a prerequisite for the initial demonstrator.
+8. Prepare an interface proposal and fixed test vectors for Member A to review before any QNX integration.
+
+---
+
+## 6. Running the Member B Python tools
+
+Run commands from the repository root in PowerShell.
 
 ### Environment
 
-The current scripts use Python's standard library (`csv`, `pathlib`, `statistics`, `collections`, `math` and `unittest`). No third-party Python packages are required for the implemented ingestion and validation tools at this stage. A dependency file can be introduced when plotting or ML libraries are selected.
-
-Run commands from the repository root in PowerShell.
+The current ingestion, validation and feature-extraction code uses the Python standard library. The automated test suite uses `pytest`.
 
 ### Inspect the dataset
 
@@ -137,131 +279,74 @@ Run commands from the repository root in PowerShell.
 python scripts/inspect_telemetry.py
 ```
 
-Prints the dataset dimensions, column names and a preview of the first records.
-
-### Generate an exploratory summary
+### Generate a telemetry summary
 
 ```powershell
 python scripts/summarize_telemetry.py
 ```
 
-Reports missing cells, selected signal statistics, time-step information, sequence continuity, mode distribution and system flag counts. The powertrain-event section lists the records with non-zero powertrain-limit flags and compares requested with applied front/rear torque.
-
-### Validate a telemetry file
+### Validate the reference CSV
 
 ```powershell
 python scripts/validate_telemetry.py
 ```
 
-Loads `data/reference/v044_host_reference.csv` through `telemetry_io.py` and reports validation issues, if any.
-
-### Run automated unit tests
+### Verify signal dictionary coverage
 
 ```powershell
-python -m unittest discover -s scripts -p "test_*.py" -v
+python scripts/verify_signal_dictionary.py
 ```
 
-The current test suite has **15 reported passing tests**. Tests use controlled sample records to exercise valid data and invalid conditions. The suite should be rerun after changes to the loader or validator.
+This checks the signal dictionary against the CSV header (including missing, extra and duplicate names). It is a structural coverage check, not a complete semantic/source verification of every field.
 
----
+### Generate basic and temporal features
 
-## 6. Member B data-engineering and AI roadmap
+```powershell
+python scripts/feature_extraction.py
+```
 
-The planned pipeline is:
+The script reads `data/reference/v044_host_reference.csv` and writes:
 
 ```text
-Simulation / reference logs + run metadata
-                  │
-                  ▼
-        Telemetry ingestion
-                  │
-                  ▼
-       Schema and quality checks
-                  │
-                  ▼
-     Dataset preparation / run splits
-                  │
-                  ▼
-          Feature engineering
-                  │
-                  ▼
-   Rule baseline + ML training/evaluation
-                  │
-                  ▼
-       Model export and parity vectors
-                  │
-                  ▼
-       Joint C/QNX integration checks
-                  │
-                  ▼
-        Matched experiments and report
+results/features/v044_host_reference_features.json
 ```
 
-### 6.1 Telemetry ingestion and validation
+The current implementation uses a 100-sample rolling window and records `feature-contract-v0.2` in the output metadata.
 
-- Load versioned CSV telemetry and its run/scenario metadata.
-- Validate required fields, schema version, missing values, numeric finiteness, timestamps, sequence values and flag formatting.
-- Extend checks to all relevant columns and approved physical operating ranges.
-- Produce a clear quality report and reject or quarantine unsuitable runs rather than silently repairing them.
+### Run the complete test suite
 
-### 6.2 Feature engineering
+```powershell
+python -m pytest -v scripts
+```
 
-The initial proposed cross-domain residual features are:
-
-| Proposed feature | Current CSV field | Meaning / status |
-|---|---|---|
-| `r_temp` | `thermal_residual_C` | Thermal observer/sensor residual; equation, sign and filtering to be confirmed |
-| `r_voltage` | `voltage_residual_V` | Voltage consistency residual; definition to be confirmed |
-| `r_terminal_power` | `terminal_power_residual_W` | Terminal-power consistency residual; definition to be confirmed |
-| `r_conversion_power` | `conversion_residual_W` | Power-conversion consistency residual; definition to be confirmed |
-| `r_soc` | `soc_current_residual` | SOC/current consistency residual; definition to be confirmed |
-
-These are candidate features, not a frozen deployment interface. Member A must confirm that each feature can be calculated from signals available to the QNX inference function, with agreed equations, units, sign conventions, validity rules and update timing. Member B will document feature order and preprocessing; both members must approve the interface before export/integration.
-
-### 6.3 Synthetic scenario generation
-
-Python may generate controlled, reproducible datasets to develop and test the pipeline independently of new simulator runs. Planned experiments include nominal sensor noise, temperature sensor under-reporting/bias, gradual drift, voltage/current measurement bias, spikes and missing/stale samples.
-
-Synthetic data must be marked as synthetic and carry scenario configuration, random seed, fault type, injection start/stop and run identity in a separate manifest. Generated labels and evaluator-only truth must never be included in the model input features. Synthetic results are not a substitute for validating against simulator-generated runs.
-
-### 6.4 Initial diagnostic model
-
-The proposed first ML baseline is standardised multiclass logistic regression because it is compact, interpretable and suitable for bounded C inference. It will be compared against deterministic/rule-based diagnostic logic before any more complex model is considered.
-
-Candidate classes from the project charter include:
-
-- `NORMAL` — no supported fault signature detected.
-- `TEMP_SENSOR_UNDERREPORT` — residual pattern consistent with under-reported battery temperature.
-- `VOLTAGE_SENSOR_BIAS` — voltage residual pattern consistent with measurement bias.
-- `CURRENT_SENSOR_BIAS` — current residual pattern consistent with measurement bias.
-- `UNKNOWN` / low confidence — no supported class should be asserted.
-
-Class definitions and thresholds remain subject to joint review. Model evaluation should include macro-F1, per-class precision/recall, confusion matrix, nominal false-positive rate and low-confidence behaviour. Splits must be performed by complete run or scenario seed, not by randomly distributing adjacent time samples across train and test sets.
-
-### 6.5 Export and QNX integration support
-
-After the feature contract and model are frozen, Member B will prepare:
-
-- Model coefficients and intercepts.
-- Feature means/scales and exact feature ordering.
-- Class identifiers/order and model version.
-- Generated C header and model manifest.
-- Python-to-C parity vectors with expected scores and outputs.
-
-Member A owns the C inference wrapper and QNX runtime integration. Invalid, stale, non-finite, wrong-version or low-confidence AI output must be rejected; deterministic diagnostics and fallback behaviour must continue unchanged. AI remains advisory and cannot command torque or override local powertrain limits.
+Latest reported result: **29 passed** (15 telemetry tests, 7 basic feature tests and 7 temporal feature tests). Rerun tests after changing the loader, validator, feature calculations or schemas. Record the actual result from each run; do not assume a past pass applies to later code.
 
 ---
 
-## 7. Legacy QNX v0.2 vertical-slice build and run
+## 7. Known limitations and open decisions
 
-This section preserves the original QNX v0.2 instructions for the legacy three-process baseline present in the older branch. It does **not** describe how to build or run the newer v0.4.4 integrated EV14 application.
+1. **Runtime feature contract:** the exact telemetry fields available to the eventual JEV runtime component have not yet been jointly frozen. Simulation-only truth such as `battery_temp_true_C` must remain excluded from runtime inputs.
+2. **Temporal sampling assumptions:** the rolling features use a fixed 100-sample window. The reference dataset is regular at 100 Hz; more robust handling of irregular intervals, long gaps and run boundaries is still required before use on varied data.
+3. **Feature utility:** features are implemented and unit-tested, but their diagnostic value, redundancy and behaviour across nominal/fault scenarios have not yet been evaluated.
+4. **Data volume and diversity:** the current 300-row reference run is not a fault dataset and cannot support claims of ML generalisation.
+5. **Scenario labels:** fault labels must be independently defined and kept separate from runtime feature inputs. Do not use the supervisor's own decision as the sole ground truth for evaluating JEV.
+6. **Advisory vocabulary:** proposed risk levels (`LOW`, `ELEVATED`, `HIGH`, `UNKNOWN`) and recommendations (`NO_CHANGE`, `REDUCE_ACCEL_LIMIT`, `CONSERVATIVE_MODE`) require joint approval before interface freeze.
+7. **Transport:** no live UDP/TCP or other Python-to-QNX bridge is currently implemented. Serialization, versioning, freshness, sequence/replay handling and receiver-side timeout rules remain to be agreed.
+8. **QNX verification:** the Python host tests do not establish v0.4.4 QNX build, deployment, runtime, timing or host-target correlation.
+9. **Vehicle-model limitations:** the EV14 model is an illustrative engineering simulation, not OEM-calibrated or validated against a real vehicle.
+
+---
+
+## 8. Legacy QNX v0.2 vertical-slice build and run
+
+This section preserves the original instructions for the **legacy three-process v0.2 baseline**. It does not build or run the newer v0.4.4 integrated EV14 application.
 
 ### Build on Windows
 
 1. Open VS Code.
 2. In QNX Toolkit, select the installed SDP.
 3. Select **QNX Commands → Open QNX Local Terminal**.
-4. Change directory to this project folder.
+4. Change directory to the project folder.
 5. Run:
 
 ```cmd
@@ -282,7 +367,7 @@ Find the target IP address using `ifconfig -a` inside the QNX virtual machine. S
 $QNX_TARGET_IP = "YOUR_QNX_TARGET_IP"
 ```
 
-From the project directory, copy the three binaries:
+Copy the three binaries:
 
 ```powershell
 scp -o MACs=hmac-sha2-256 build\vehicle_plant build\powertrain_limits build\vehicle_supervisor qnxuser@${QNX_TARGET_IP}:/data/home/qnxuser/
@@ -296,7 +381,7 @@ scp -O -o MACs=hmac-sha2-256 build\vehicle_plant build\powertrain_limits build\v
 
 ### Run on QNX
 
-Open three separate SSH sessions:
+Open three SSH sessions:
 
 ```powershell
 ssh -m hmac-sha2-256 qnxuser@${QNX_TARGET_IP}
@@ -347,67 +432,38 @@ The plant runs 100 logical cycles by default. A different count from 1 to 10000 
 ./vehicle_plant 500
 ```
 
-The plant prints a compact CSV-like telemetry view every 10 cycles. The limits and supervisor processes remain running so another plant run can connect. Stop server sessions with Ctrl+C when finished.
+The plant prints a compact CSV-like telemetry view every 10 cycles. Stop server sessions with Ctrl+C when finished.
 
-### Protocol and IPC
-
-The legacy common message contract lives in `common/evps_messages.h`. Messages include a type, protocol version, sequence number, `CLOCK_MONOTONIC` sample timestamp, message size and source ID.
-
-The servers use `name_attach()` and `MsgReceive()`; the plant uses `name_open()` and `MsgSend()`; servers return fixed-size responses with `MsgReply()`. Receivers validate received and source message lengths using the `_msg_info` populated by `MsgReceive()`.
-
-### Legacy v0.2 acceptance checks
-
-- All three binaries compile using the QNX x86_64 compiler target.
-- Both server services register successfully.
-- The plant connects to both services.
-- 100 measurement/limits/supervisor cycles complete.
-- Responses have matching sequence and timestamp values.
-- The supervisor's permitted propulsion torque is finite and non-negative.
-- The powertrain-limits process independently accepts or clamps the proposed torque against its local envelope.
-- The plant applies only the locally accepted torque.
-- The nominal starting-condition run remains in NORMAL mode.
-
-These checks describe the original v0.2 vertical-slice acceptance scope. They are not evidence of v0.4.4 runtime validation or of a measured wall-clock 100 Hz real-time loop.
+These checks describe the original v0.2 vertical-slice acceptance scope. They are not evidence of v0.4.4 QNX runtime validation or of a measured wall-clock 100 Hz real-time loop.
 
 ---
 
-## 8. Data integrity, leakage and authority boundaries
+## 9. Git workflow and contribution policy
 
-- The simulated plant owns physical ground truth. A field present in an offline CSV is not automatically suitable as a model input.
-- True battery temperature (`battery_temp_true_C`), injected-fault labels, scenario IDs, random seeds and evaluator-only channels are references for labelling/evaluation, not classifier inputs.
-- Only approved supervisor-visible measurements and residuals may enter the deployed inference feature vector.
-- Dataset partitions must be separated by complete simulation run or scenario seed to avoid temporal leakage.
-- Model outputs are diagnostic suggestions only. Deterministic observer logic, supervisor state/mode handling and independent powertrain-limit checks retain authority.
-- If inference is invalid, unavailable, late, non-finite, wrong-version or low-confidence, the deterministic path continues without depending on AI.
+Keep Member B Python/data/JEV changes on `feature/python-ai-pipeline`.
 
-## 9. Known limitations and open decisions
+Check branch and working-tree state:
 
-1. Obtain the authoritative definition of `powertrain_limit_flags` bit `0x00000002` from Member A before interpreting the six flagged reference records.
-2. Confirm residual equations, sign conventions, units, validity rules, filtering and persistence semantics with Member A.
-3. Confirm which QNX component and telemetry schema will host the eventual C inference interface. Keep version-specific adapters if the current v0.4.4 and future protocol-v4 paths differ.
-4. Confirm whether the reference CSV may be committed to the shared repository.
-5. Add broader physical-range and cross-field consistency checks based on documented simulator assumptions.
-6. Generate additional nominal and faulted scenario runs. The current three-second reference file contains only NORMAL motion-mode records and is not sufficient for a robust multiclass ML evaluation by itself.
-7. Complete QNX build, deployment, runtime, timing and host-target correlation evidence for whichever integrated application is selected. Host-side Python success does not establish QNX target acceptance.
+```powershell
+git branch --show-current
+git status --short
+```
+
+Use focused commits with descriptive messages, for example:
+
+```text
+ docs(ai): add source-traceable telemetry definitions
+ feat(ai): add deterministic telemetry feature extraction
+ feat(ai): add temporal telemetry features
+ test(ai): cover temporal feature edge cases
+```
+
+Stage only the files intended for the commit. Do not accidentally add reference datasets, generated results, QNX binaries, SDK files, VMware images, credentials, private keys or local IDE settings. Coordinate changes to shared C headers, telemetry schemas, residual definitions, feature order and interface contracts with Member A.
+
+Only the project owner should create or move official integrated release tags. Do not merge the Member B branch or modify the stable baseline without review.
+
+---
 
 ## 10. Scope and safety statement
 
 This project is an educational engineering simulation and research prototype. It is not a production BMS, motor controller, vehicle ECU or safety-certified system. Host-side tests, synthetic datasets and VMware simulation results do not establish production safety, ASIL compliance, hard-real-time performance or real-vehicle validity. Any model or controller change must be tested within the agreed simulation and QNX verification process, with deterministic protections remaining authoritative.
-
----
-
-## 11. Immediate next steps
-
-1. Confirm and document the meaning of powertrain-limit flag `0x00000002` with Member A.
-2. Finish the full telemetry validation specification and tests for the relevant schema-v1 fields.
-3. Review the five candidate residual features and freeze their equations, units, ordering and validity rules jointly.
-4. Build a reusable feature-generation module and inspect nominal residual distributions.
-5. Implement a seeded synthetic sensor-fault scenario generator and keep labels/truth separate from model inputs.
-6. Create run-level train/validation/test partitions, establish a rule baseline, then train and evaluate logistic regression.
-7. Export an agreed compact model package and support Member A's C/QNX integration with parity vectors.
-
-## 12. Contribution and change policy
-
-Keep Member B Python/data/AI changes on `feature/python-ai-pipeline`. Use focused commits with descriptive messages and rerun the unit tests before pushing. Coordinate changes to shared C headers, telemetry schemas, residual definitions, feature ordering, model classes and model interfaces with Member A. Do not merge or replace the stable baseline without review.
-
-**Current Member B checkpoint:** telemetry inspection, first-pass summary, reusable CSV loader/validator and 15 reported unit tests are complete. Feature engineering, synthetic fault data generation, model training, export and QNX AI integration are planned next.
