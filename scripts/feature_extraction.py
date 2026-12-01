@@ -2,6 +2,7 @@
 import json
 import math
 from pathlib import Path
+from collections import deque
 
 # Support both direct script execution and package-style imports.
 try:
@@ -22,7 +23,10 @@ OUTPUT_FILE = (
     / "v044_host_reference_features.json"
 )
 
-FEATURE_VERSION = "feature-contract-v0.1"
+FEATURE_VERSION = "feature-contract-v0.2"
+
+# Number of consecutive samples used for rolling features.
+WINDOW_SAMPLES = 100
 
 
 def get_number(row, column):
@@ -193,6 +197,136 @@ def extract_features(rows, source_name):
     return feature_records
 
 
+def extract_temporal_features(rows, source_name):
+    """Calculate features that depend on multiple telemetry records."""
+
+    # Store the recent values needed for rolling calculations.
+    recent_currents = deque(maxlen=WINDOW_SAMPLES)
+    recent_abs_thermal = deque(maxlen=WINDOW_SAMPLES)
+
+    # Remember the previous sample for rate-of-change calculation.
+    previous_time_s = None
+    previous_thermal_residual = None
+
+    temporal_records = []
+
+    for row_index, row in enumerate(rows, start=1):
+
+        sequence = row.get("sequence") or str(row_index)
+        evidence_id = f"{source_name}/sequence-{sequence}"
+
+        # Read the current record's time and required signals.
+        time_s = get_number(row, "time_s")
+        thermal_residual = get_number(row, "thermal_residual_C")
+        battery_current = get_number(row, "battery_current_A")
+
+        # ------------------------------------------------
+        # Feature 1: Thermal residual rate of change
+        # ------------------------------------------------
+
+        thermal_residual_rate = None
+
+        # A previous sample is required to calculate a rate.
+        if (
+            time_s is not None
+            and previous_time_s is not None
+            and thermal_residual is not None
+            and previous_thermal_residual is not None
+        ):
+            dt = time_s - previous_time_s
+
+            # Avoid division by zero or negative time intervals.
+            if dt > 0:
+                thermal_residual_rate = (
+                    thermal_residual - previous_thermal_residual
+                ) / dt
+
+        # ------------------------------------------------
+        # Features 2-4: Rolling calculations
+        # ------------------------------------------------
+
+        # Reset the window if current data is missing.
+        if battery_current is None:
+            recent_currents.clear()
+        else:
+            recent_currents.append(battery_current)
+
+        # Calculate the magnitude of the thermal residual.
+        absolute_thermal = (
+            abs(thermal_residual)
+            if thermal_residual is not None
+            else None
+        )
+
+        # Reset the thermal window if its input is missing.
+        if absolute_thermal is None:
+            recent_abs_thermal.clear()
+        else:
+            recent_abs_thermal.append(absolute_thermal)
+
+        # Only calculate rolling features after a full window exists.
+        current_mean = None
+        thermal_mean = None
+        thermal_max = None
+
+        if len(recent_currents) == WINDOW_SAMPLES:
+            current_mean = sum(recent_currents) / WINDOW_SAMPLES
+
+        if len(recent_abs_thermal) == WINDOW_SAMPLES:
+            thermal_mean = sum(recent_abs_thermal) / WINDOW_SAMPLES
+            thermal_max = max(recent_abs_thermal)
+
+        # ------------------------------------------------
+        # Store the calculated temporal features
+        # ------------------------------------------------
+
+        features = {
+            "thermal_residual_rate_C_per_s": create_feature(
+                "thermal_residual_rate_C_per_s",
+                thermal_residual_rate,
+                "°C/s",
+                ["thermal_residual_C", "time_s"],
+                evidence_id,
+            ),
+
+            "rolling_mean_100_samples_abs_thermal_residual_C":
+                create_feature(
+                    "rolling_mean_100_samples_abs_thermal_residual_C",
+                    thermal_mean,
+                    "°C",
+                    ["thermal_residual_C"],
+                    evidence_id,
+                ),
+
+            "rolling_max_100_samples_abs_thermal_residual_C":
+                create_feature(
+                    "rolling_max_100_samples_abs_thermal_residual_C",
+                    thermal_max,
+                    "°C",
+                    ["thermal_residual_C"],
+                    evidence_id,
+                ),
+
+            "rolling_mean_100_samples_battery_current_A":
+                create_feature(
+                    "rolling_mean_100_samples_battery_current_A",
+                    current_mean,
+                    "A",
+                    ["battery_current_A"],
+                    evidence_id,
+                ),
+        }
+
+        temporal_records.append(features)
+
+        # Update the previous-sample values for the next iteration.
+        previous_time_s = time_s
+        previous_thermal_residual = thermal_residual
+
+    return temporal_records
+
+
+
 def main():
     """Load, process and save the reference telemetry features."""
 
@@ -204,8 +338,15 @@ def main():
     print(f"Telemetry records: {len(rows)}")
     print(f"Telemetry columns: {len(fieldnames)}")
 
-    # Extract the seven features from every record.
+    # Extract the seven basic features from every record.
     feature_records = extract_features(rows, INPUT_FILE.name)
+
+    # Calculate features that depend on previous telemetry records.
+    temporal_records = extract_temporal_features(rows, INPUT_FILE.name)
+
+    # Add temporal features to their corresponding telemetry records.
+    for record, temporal_features in zip(feature_records, temporal_records):
+        record["features"].update(temporal_features)
 
     # Create the output folder if it does not exist.
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -218,6 +359,8 @@ def main():
         "feature_names": list(feature_records[0]["features"].keys())
         if feature_records else [],
         "records": feature_records,
+        "temporal_window_samples": WINDOW_SAMPLES,
+        "nominal_sampling_frequency_hz": 100,
     }
 
     with OUTPUT_FILE.open("w", encoding="utf-8") as file:
