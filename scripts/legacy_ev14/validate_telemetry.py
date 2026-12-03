@@ -10,7 +10,7 @@ from telemetry_io import (
 def main():
 
     # Locate the project root and reference dataset
-    project_root = Path(__file__).resolve().parent.parent
+    project_root = Path(__file__).resolve().parents[2]
 
     csv_path = (
         project_root

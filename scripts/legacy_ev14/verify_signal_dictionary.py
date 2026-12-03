@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Check that docs/signal_dictionary.csv covers the reference CSV header."""
+"""Check that docs/legacy_ev14/signal_dictionary.csv covers the reference CSV header."""
 
 import csv
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DATASET = ROOT / "data" / "reference" / "v044_host_reference.csv"
-DICTIONARY = ROOT / "docs" / "signal_dictionary.csv"
+ROOT = Path(__file__).resolve().parents[2]
+DATASET = ROOT / "data" / "legacy_ev14" / "reference" / "v044_host_reference.csv"
+DICTIONARY = ROOT / "docs" / "legacy_ev14" / "signal_dictionary.csv"
 REQUIRED_METADATA = {
     "signal_name", "source_file", "source_function", "source_line_or_symbol",
     "unit", "data_type", "sign_convention", "physical_meaning",
@@ -50,7 +50,7 @@ def main():
     print(f"Signal order matches CSV: {'YES' if order_matches else 'NO'}")
 
     if missing or extra or duplicates or missing_metadata or not order_matches:
-        raise SystemExit("CHECK FAILED — review docs/signal_dictionary.csv")
+        raise SystemExit("CHECK FAILED — review docs/legacy_ev14/signal_dictionary.csv")
     print("CHECK PASSED — dictionary matches the reference CSV header.")
 
 

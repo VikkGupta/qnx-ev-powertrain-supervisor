@@ -12,8 +12,8 @@ except ImportError:
 
 
 # Locate the project and reference dataset.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-INPUT_FILE = PROJECT_ROOT / "data" / "reference" / "v044_host_reference.csv"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+INPUT_FILE = PROJECT_ROOT / "data" / "legacy_ev14" / "reference" / "v044_host_reference.csv"
 
 # Save the generated features separately from the original telemetry.
 OUTPUT_FILE = (

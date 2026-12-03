@@ -3,9 +3,9 @@ import unittest
 
 # Import the feature extraction function.
 try:
-    from .feature_extraction import extract_features
+    from scripts.legacy_ev14.feature_extraction import extract_features
 except ImportError:
-    from feature_extraction import extract_features
+    from scripts.legacy_ev14.feature_extraction import extract_features
 
 
 def make_valid_row():

@@ -1,6 +1,6 @@
 
 import unittest
-from telemetry_io import REQUIRED_COLUMNS, validate_telemetry
+from scripts.legacy_ev14.telemetry_io import REQUIRED_COLUMNS, validate_telemetry
 
 
 # Create one valid sample telemetry record for testing

@@ -2,9 +2,9 @@
 import unittest
 
 try:
-    from .feature_extraction import extract_temporal_features
+    from scripts.legacy_ev14.feature_extraction import extract_temporal_features
 except ImportError:
-    from feature_extraction import extract_temporal_features
+    from scripts.legacy_ev14.feature_extraction import extract_temporal_features
 
 
 def make_row(sequence, time_s, thermal=-0.5, current=50):

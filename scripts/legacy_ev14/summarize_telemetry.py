@@ -5,8 +5,8 @@ from statistics import fmean
 from collections import Counter
 
 # Locate the reference dataset
-project_root = Path(__file__).resolve().parent.parent
-csv_path = project_root / "data" / "reference" / "v044_host_reference.csv"
+project_root = Path(__file__).resolve().parents[2]
+csv_path = project_root / "data" / "legacy_ev14" / "reference" / "v044_host_reference.csv"
 
 # Signals we want to analyse
 numeric_columns = [

@@ -3,8 +3,8 @@ import csv
 from pathlib import Path
 
 # Locate the project root and reference dataset
-project_root = Path(__file__).resolve().parent.parent
-csv_path = project_root / "data" / "reference" / "v044_host_reference.csv"
+project_root = Path(__file__).resolve().parents[2]
+csv_path = project_root / "data" / "legacy_ev14" / "reference" / "v044_host_reference.csv"
 
 # Open the CSV file and read its contents
 with open(csv_path, "r", newline="", encoding="utf-8") as file:

@@ -7,3 +7,6 @@ build/*
 results/
 __pycache__/
 .vscode/
+
+# Pytest cache
+.pytest_cache/
