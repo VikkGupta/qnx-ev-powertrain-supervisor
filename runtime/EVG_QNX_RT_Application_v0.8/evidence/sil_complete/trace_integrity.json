@@ -1,0 +1,8 @@
+{
+  "trace_sha256": "4f3ebe040c88943cc18c8bc01a927145b34ed75b50f5991916b7abcb26c330df",
+  "rows": 28752,
+  "columns": 96,
+  "successful_substeps": 287392,
+  "oracle_failed_rows": 0,
+  "baseline_zip_sha256": "e976bd1ac102a7d1917de3d33943d70a9c7b152e9eddf5431daea2b8e74fa6d0"
+}

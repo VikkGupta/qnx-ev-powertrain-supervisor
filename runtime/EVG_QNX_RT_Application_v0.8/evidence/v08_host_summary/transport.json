@@ -1,0 +1,26 @@
+{
+  "binary_roundtrip": true,
+  "errors": [],
+  "baseline_pairs": [
+    {
+      "normal": {
+        "batch_elapsed_mean_us": 7.069,
+        "batch_elapsed_max_us": 25.199,
+        "batch_cpu_mean_us": 6.359,
+        "missed_slots": 0,
+        "overruns": 0,
+        "steps": 2000
+      },
+      "instrumented": {
+        "batch_elapsed_mean_us": 13.703,
+        "batch_elapsed_max_us": 129.804,
+        "batch_cpu_mean_us": 12.918,
+        "missed_slots": 0,
+        "overruns": 0,
+        "steps": 2000
+      },
+      "normal_exit": 0,
+      "valid": true
+    }
+  ]
+}

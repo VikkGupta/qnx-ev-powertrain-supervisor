@@ -1,0 +1,26 @@
+# Trace contract
+
+All target CSVs are exported after the runtime observation window. No synchronous trace file writing or dynamic allocation is added to the normal loop; existing error-path stderr logging remains. FI pre-touches static buffers for up to 6001 wake rows and 60000 plant attempts (60 s maximum). This is not memory locking. Each run is a new process and resets guardian and plant.
+
+## Release CSV: `<prefix>_release.csv`
+
+One row per observed wake, including strict-mode abort before a guardian call.
+
+- `slot` one-based absolute release index; `batch` zero-based count of fully completed batches before wake; `skipped`, `skipped_after` cumulative diagnostic skipped slots before/after this row. Strict fail-stop's prospective missed count is in metadata; it is not added to completed-slot accounting.
+- `scheduled`, `wake`, `start`, `decision`, `finish`: nanoseconds in actual target CLOCK_MONOTONIC domain; `decision` sampled immediately before guardian call, `finish` sampled after completed batch; zero for unavailable/not reached. Absolute schedule used to independently compute 10 ms deadlines and stale slots. A deliberate pre-wake delay is inserted after waiting but before reading wake timestamp, so it models a delayed release observation rather than modifying the OS scheduler.
+- `tick_before`, `tick_after`: actual completed 1 ms plant integration counts. `t_slot`, `t_batches`, `t_skipped`, `t_wake`, `t_sched`, `t_sim`, `t_late`, `t_full`: exact guardian time snapshot fields, potentially deliberately corrupted in duplicate/regression cases; raw timing remains separate. `t_sim` is prior complete batch count ×10 ms, not used for communication freshness. A terminal partial batch has no next guardian decision.
+- `request_f`, `request_r`: signed requested motor-shaft torque (Nm); `soc` fraction and `temp` °C are values delivered to guardian (may be synthetic faults). `advice_present`, `seq`, `receipt`, `session`, `cap_f`, `cap_r`: injected local advice fields; `receipt` target-local monotonic ns, caps Nm magnitudes. Null advice is represented with present=0; message metadata can be present in generator even if omitted.
+- `approved_f`, `approved_r` Nm, `flags` integer bitmask, `applied` boolean. Invalid mandatory input flags 0x10 or 0x90 terminate the target before plant invocation; threshold and late wake inhibits allow zero-torque batch. Flag meaning inherited from `common/evg_guardian.h`.
+- `injected` informational marker only (oracle independently computes actual expected values). `delay`: 0 none, 1 deliberate 25 ms before wake observation, 2 after snapshot before guardian, 3 after guardian before first substep. `called`, `completed`, `terminal` plant status (zero means no plant error), `strict_stop` 0/1 pre-batch/2 post-batch, `steps` actual successful substeps in row.
+
+## Step CSV: `<prefix>_steps.csv`
+
+One row per actual `evg_plant_step` attempt including rejected steps. `slot`, `sub` (zero-based 0..9), `tick_before`, `tick_after`, `sample_tick` (plant-returned pre-step index), `dispatch_ns` (monotonic ns immediately before invoking C plant), `status`, `output_status`, actual `plant_f`, `plant_r` (Nm), `steer` (rad), `mu` (dimensionless), `grade` (rad), `mass` kg and `initialized` recorded at the actual call boundary. All other parameters are fixed at default vector; corrupted mass is the only parameter mutation in this test campaign. Eight `pre0..7`, `post0..7`, `sample0..7` channels are the actual context before/after and returned pre-step state. All 32 `d0..31` diagnostics, including invalid-domain and unserved-auxiliary flags, are captured for every attempt. Reject rows may have zero or partial diagnostics and are not passed through normal physical-balance checks.
+
+State and diagnostic names/order/units are defined in the unmodified `common/evg_plant.h` and MATLAB reference `mil/reference/parameter_manifest_v0.4.csv`. State order: vx, vy (m/s), yaw rate rad/s, X/Y m, heading rad, SOC fraction, temperature degC. `d0..31` correspond exactly to enum values starting at EVG_D_AX_BODY_RATE. Diagnostics are pre-step values, not the post-state. Data is double precision written with 17 significant digits; NaN/Inf intentionally appear in fault rows. CSV flags are decimal integers.
+
+## Metadata and other artifacts
+
+`<prefix>_meta.csv`: scenario, seed, requested slots, mode (0 strict, 1 diagnostic), runtime_error, stopped by signal, cycles, accounted, missed, miss_wakes, overruns, final tick, release and attempt counts. `<prefix>.exit` actual process return code; `<prefix>.log` runtime summary, timing statistics. `verification.json` independently derived functional/timing/dispatch verdicts and counterexamples. `transport.json` checks deployment, tests, and uninstrumented/instrumented comparison. `campaign.json` records exact scenario plan, source/binary digests, compiler probe and scope. No raw target process exit is treated as an oracle PASS.
+
+`verification.json` stores per-scenario counts of nonzero dispatches beyond slot deadline and nonzero dispatches with expired accepted advice. These are distinct, potentially overlapping categories. Timestamp resolution and instrumentation overhead limit measurement interpretation.

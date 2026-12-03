@@ -1,0 +1,38 @@
+{
+  "source_sha256": {
+    "src/evg_guardian.c": "054febed914edec424c91dae21ad80c8a1b2813b510e4898a2f0beed3275b9e6",
+    "src/evg_plant.c": "cbc11cbf84f4249de145cd120e6f84598c1871162d6d10b1abc3e6be0fc4bd24",
+    "common/evg_guardian.h": "ee0b6e9a442613fc20220984422840e82fac5e49cf7511d925266a4598cc583b",
+    "common/evg_guardian_time.h": "ac4df2c347138afcdee929347f0fe60fce10dedf699e8c3ab4db986a737e6467",
+    "common/evg_plant.h": "eaa5a0c6a5e0b3d7b96858de7528db15c3f96e8ec56219941a129e7ff129620a",
+    "common/evg_schedule.h": "2b07855c67a7d12c6bc962c5ac557d348a547f7d81146f49526b4b0d8743a147",
+    "sil/run_campaign.py": "a804b0d5448b5e6f9ed0f12a96d3848782e7c965c7d9d2acdb973d7420d8d170",
+    "sil/abi.py": "4e368dc2d7bd53019325ad985124158cae53146faf1423c8e93b8f11293eda87"
+  },
+  "args": {
+    "reps": 2,
+    "cycles": 400,
+    "seed": 9001,
+    "out": "evidence/sil_complete",
+    "scenario": null
+  },
+  "compiler_command": [
+    "gcc",
+    "-std=c99",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-pedantic",
+    "-shared",
+    "-fPIC",
+    "-I/tmp/v071work/EVG_QNX_RT_Application_v0.7.1/common",
+    "/tmp/v071work/EVG_QNX_RT_Application_v0.7.1/src/evg_guardian.c",
+    "/tmp/v071work/EVG_QNX_RT_Application_v0.7.1/src/evg_plant.c",
+    "-lm",
+    "-o",
+    "/tmp/v071work/EVG_QNX_RT_Application_v0.7.1/evidence/sil_complete/native/fi_native.so"
+  ],
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "platform": "linux"
+}

@@ -1,0 +1,57 @@
+index_1_based,parameter_name,unit,source_status
+1,mass_kg,kg,Build-time fixed calibration; source values carried from v0.3 baseline
+2,yaw_inertia_kgm2,kg*m^2,Build-time fixed calibration; source values carried from v0.3 baseline
+3,a_cg_to_front_m,m,Build-time fixed calibration; source values carried from v0.3 baseline
+4,b_cg_to_rear_m,m,Build-time fixed calibration; source values carried from v0.3 baseline
+5,wheelbase_m,m,Build-time fixed calibration; source values carried from v0.3 baseline
+6,wheel_radius_m,m,Build-time fixed calibration; source values carried from v0.3 baseline
+7,gravity_mps2,m/s^2,Build-time fixed calibration; source values carried from v0.3 baseline
+8,air_density_kgpm3,kg/m^3,Build-time fixed calibration; source values carried from v0.3 baseline
+9,drag_area_m2,m^2,Build-time fixed calibration; source values carried from v0.3 baseline
+10,rolling_resistance_coefficient,1,Build-time fixed calibration; source values carried from v0.3 baseline
+11,front_axle_cornering_stiffness_nprad,N/rad,Build-time fixed calibration; source values carried from v0.3 baseline
+12,rear_axle_cornering_stiffness_nprad,N/rad,Build-time fixed calibration; source values carried from v0.3 baseline
+13,front_gear_ratio,1,Build-time fixed calibration; source values carried from v0.3 baseline
+14,rear_gear_ratio,1,Build-time fixed calibration; source values carried from v0.3 baseline
+15,gear_efficiency,1,Build-time fixed calibration; source values carried from v0.3 baseline
+16,front_motor_peak_torque_nm,Nm,Build-time fixed calibration; source values carried from v0.3 baseline
+17,front_motor_regen_torque_nm,Nm magnitude,Build-time fixed calibration; source values carried from v0.3 baseline
+18,front_motor_peak_power_w,W,Build-time fixed calibration; source values carried from v0.3 baseline
+19,front_motor_max_speed_radps,rad/s,Build-time fixed calibration; source values carried from v0.3 baseline
+20,front_motor_efficiency,1,Build-time fixed calibration; source values carried from v0.3 baseline
+21,front_regen_efficiency,1,Build-time fixed calibration; source values carried from v0.3 baseline
+22,rear_motor_peak_torque_nm,Nm,Build-time fixed calibration; source values carried from v0.3 baseline
+23,rear_motor_regen_torque_nm,Nm magnitude,Build-time fixed calibration; source values carried from v0.3 baseline
+24,rear_motor_peak_power_w,W,Build-time fixed calibration; source values carried from v0.3 baseline
+25,rear_motor_max_speed_radps,rad/s,Build-time fixed calibration; source values carried from v0.3 baseline
+26,rear_motor_efficiency,1,Build-time fixed calibration; source values carried from v0.3 baseline
+27,rear_regen_efficiency,1,Build-time fixed calibration; source values carried from v0.3 baseline
+28,ocv_at_soc_0_v,V,Build-time fixed calibration; source values carried from v0.3 baseline
+29,ocv_at_soc_50_v,V,Build-time fixed calibration; source values carried from v0.3 baseline
+30,ocv_at_soc_100_v,V,Build-time fixed calibration; source values carried from v0.3 baseline
+31,pack_capacity_ah,Ah,Build-time fixed calibration; source values carried from v0.3 baseline
+32,pack_resistance_at_25c_ohm,ohm,Build-time fixed calibration; source values carried from v0.3 baseline
+33,resistance_temp_coefficient_per_k,1/K,Build-time fixed calibration; source values carried from v0.3 baseline
+34,max_discharge_current_a,A,Build-time fixed calibration; source values carried from v0.3 baseline
+35,max_charge_current_a,A magnitude,Build-time fixed calibration; source values carried from v0.3 baseline
+36,max_discharge_power_w,W,Build-time fixed calibration; source values carried from v0.3 baseline
+37,max_charge_power_w,W magnitude,Build-time fixed calibration; source values carried from v0.3 baseline
+38,pack_thermal_capacity_j_per_k,J/K,Build-time fixed calibration; source values carried from v0.3 baseline
+39,pack_cooling_ua_w_per_k,W/K,Build-time fixed calibration; source values carried from v0.3 baseline
+40,ambient_temperature_c,degC,Build-time fixed calibration; source values carried from v0.3 baseline
+41,auxiliary_power_w,W,Build-time fixed calibration; source values carried from v0.3 baseline
+42,minimum_soc_fraction,1,Build-time fixed calibration; source values carried from v0.3 baseline
+43,maximum_soc_fraction,1,Build-time fixed calibration; source values carried from v0.3 baseline
+44,thermal_derate_start_c,degC,Build-time fixed calibration; source values carried from v0.3 baseline
+45,thermal_safe_c,degC,Build-time fixed calibration; source values carried from v0.3 baseline
+46,nominal_pack_voltage_v_traceability_only,V,Build-time fixed calibration; source values carried from v0.3 baseline
+47,forward_speed_floor_mps,m/s,Build-time fixed calibration; source values carried from v0.3 baseline
+48,maximum_steering_angle_rad,rad,Build-time fixed calibration; source values carried from v0.3 baseline
+49,minimum_road_friction,1,Build-time fixed calibration; source values carried from v0.3 baseline
+50,maximum_road_friction,1,Build-time fixed calibration; source values carried from v0.3 baseline
+51,maximum_abs_road_grade_rad,rad,Build-time fixed calibration; source values carried from v0.3 baseline
+52,minimum_pack_temperature_c,degC,Build-time fixed calibration; source values carried from v0.3 baseline
+53,maximum_pack_temperature_c,degC,Build-time fixed calibration; source values carried from v0.3 baseline
+54,maximum_forward_speed_mps,m/s,Build-time fixed calibration; source values carried from v0.3 baseline
+55,maximum_abs_lateral_speed_mps,m/s,Build-time fixed calibration; source values carried from v0.3 baseline
+56,maximum_abs_yaw_rate_radps,rad/s,Build-time fixed calibration; source values carried from v0.3 baseline

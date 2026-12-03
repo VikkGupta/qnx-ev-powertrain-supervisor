@@ -1,0 +1,382 @@
+{
+  "totals": {
+    "rows": 28752,
+    "substeps": 287392,
+    "completed": 28738,
+    "full_trajectories": 70,
+    "trajectories": 84,
+    "expected_low_speed_terminal": 4,
+    "expected_fault_terminal": 10
+  },
+  "scenarios": [
+    {
+      "scenario": "nominal",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "torque_overbound",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "regen",
+      "rows": 630,
+      "substeps": 6292,
+      "completed": 628,
+      "expected_low_speed_terminal": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "sign_reversal",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "soc_low",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "soc_high",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "temp_high",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "nan_front",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "inf_rear",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "nan_soc",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "soc_out",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "nan_temp",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_valid",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_stale",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_future",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_nan",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_negative",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_replay",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_mutation",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_session",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "late_wake",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "skipped_slot",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "duplicate_slot",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "invalid_mu",
+      "rows": 24,
+      "substeps": 220,
+      "completed": 22,
+      "expected_fault_terminal": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "invalid_steer",
+      "rows": 24,
+      "substeps": 220,
+      "completed": 22,
+      "expected_fault_terminal": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "invalid_grade",
+      "rows": 24,
+      "substeps": 220,
+      "completed": 22,
+      "expected_fault_terminal": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "invalid_plant_state",
+      "rows": 24,
+      "substeps": 220,
+      "completed": 22,
+      "expected_fault_terminal": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "mixed_drive_regen",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "advice_expiry",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "randomized",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "demand_drop_positive",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "demand_drop_negative",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "cap_drop",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "ttl_exact",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "late_exact",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "combined_fault",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "clock_regression",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "invalid_parameter",
+      "rows": 24,
+      "substeps": 220,
+      "completed": 22,
+      "expected_fault_terminal": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "low_mu",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "uphill",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "downhill",
+      "rows": 800,
+      "substeps": 8000,
+      "completed": 800,
+      "full_trajectories": 2,
+      "trajectories": 2
+    },
+    {
+      "scenario": "low_speed_exit",
+      "rows": 2,
+      "substeps": 0,
+      "expected_low_speed_terminal": 2,
+      "trajectories": 2
+    }
+  ],
+  "max_abs_residuals": {
+    "voltage": 0,
+    "terminal_power": 5.820766091346741e-11,
+    "dc_balance": 0,
+    "chemical_power": 5.820766091346741e-11,
+    "ocv": 1.1368683772161603e-13,
+    "resistance": 0,
+    "soc_rate": 0,
+    "thermal_balance": 4.547473508864641e-13,
+    "speed_f": 2.2737367544323206e-13,
+    "mech_f": 0,
+    "dc_f": 0,
+    "speed_r": 2.2737367544323206e-13,
+    "mech_r": 0,
+    "dc_r": 0,
+    "axle_load_f": 0,
+    "axle_load_r": 0,
+    "friction_f": 1.1102230246251565e-16,
+    "friction_r": 1.1102230246251565e-16,
+    "force_x": 1.8189894035458565e-12,
+    "force_y": 4.547473508864641e-13,
+    "yaw_moment": 2.2737367544323206e-13,
+    "euler_vx": 0,
+    "euler_vy": 0,
+    "euler_yaw_rate": 0,
+    "euler_pos_x": 0,
+    "euler_pos_y": 0,
+    "euler_heading": 0,
+    "euler_soc": 0,
+    "euler_temp_c": 0
+  },
+  "first_failures": [],
+  "verdict": "PASS",
+  "scope": "host component SIL; not QNX scheduling or physical validation"
+}

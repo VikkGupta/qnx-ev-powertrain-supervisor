@@ -1,0 +1,92 @@
+{
+  "negative_controls": [
+    {
+      "name": "corrupt_actual_torque",
+      "killed": true,
+      "required_detection": "I-actual-torque-path",
+      "errors": {
+        "I-actual-torque-path": 1
+      }
+    },
+    {
+      "name": "corrupt_guardian_flags",
+      "killed": true,
+      "required_detection": "G-exact-flags",
+      "errors": {
+        "G-exact-flags": 1
+      }
+    },
+    {
+      "name": "missing_substep",
+      "killed": true,
+      "required_detection": "D-record-count",
+      "errors": {
+        "D-record-count": 1,
+        "P-batch-accounting": 1,
+        "R-completed-batch": 1,
+        "R-final-accounting": 1,
+        "D-log-counter": 1
+      }
+    },
+    {
+      "name": "corrupt_plant_tick",
+      "killed": true,
+      "required_detection": "P-valid-commit",
+      "errors": {
+        "P-valid-commit": 1
+      }
+    },
+    {
+      "name": "corrupt_electrical_power",
+      "killed": true,
+      "required_detection": "PHY-terminal_power",
+      "errors": {
+        "PHY-terminal_power": 1,
+        "PHY-dc_balance": 1,
+        "PHY-chemical_power": 1
+      }
+    },
+    {
+      "name": "corrupt_skip_accounting",
+      "killed": true,
+      "required_detection": "R-skip-count",
+      "errors": {
+        "R-skip-count": 1
+      }
+    },
+    {
+      "name": "hide_partial_failure",
+      "killed": true,
+      "required_detection": "P-invalid-accepted",
+      "errors": {
+        "P-invalid-accepted": 1,
+        "P-valid-commit": 1,
+        "P-batch-accounting": 1,
+        "R-completed-batch": 1,
+        "R-final-accounting": 1,
+        "R-runtime-error": 1,
+        "D-log-counter": 2,
+        "R-exit-code": 1,
+        "F-required-terminal": 1
+      }
+    },
+    {
+      "name": "corrupt_scenario_stimulus",
+      "killed": true,
+      "required_detection": "F-mandatory-stimulus",
+      "errors": {
+        "F-mandatory-stimulus": 1
+      }
+    },
+    {
+      "name": "compiled_arbitration_bypass",
+      "killed": true,
+      "required_detection": "I-actual-torque-path",
+      "errors": {
+        "I-actual-torque-path": 970
+      }
+    }
+  ],
+  "killed": 9,
+  "total": 9
+}

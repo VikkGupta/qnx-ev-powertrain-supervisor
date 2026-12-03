@@ -1,0 +1,21 @@
+EVG QNX RT Application v0.6 — development-container host smoke tests
+
+Compiler: GCC (host Linux)
+Flags: -std=c99 -O2 -Wall -Wextra -Werror -pedantic
+Sources: src/evg_plant.c + app/evg_qnx_rt_main.c
+
+Schedule arithmetic test:
+- Expanded checked schedule-math tests use explicit pass/fail checks (not assert).
+- Covers exact stale-slot boundaries and UINT64_MAX saturation, checked deadline
+  advancement, no-skip/one-skip/multi-skip jitter, positive/negative/zero jitter,
+  repeated/backwards/wrapped counter values, non-monotonic slots, arithmetic
+  overflow, signed INT64_MIN and conversion rounding.
+- Host result recorded during candidate preparation: 62 PASS / 0 FAIL.
+
+Runtime smoke test:
+- One 1-second Linux-host diagnostic run completed 100/100 slots, 1,000 plant
+  substeps, 99 valid inter-arrival intervals and 100/100 valid batch timing
+  samples, with zero skipped slots, zero deadline misses and zero invalid timing
+  observations. The run returned the diagnostic timing-acceptance pass.
+- This confirms basic host execution and report accounting only. It is not a QNX
+  build or timing result and does not establish QNX real-time performance.

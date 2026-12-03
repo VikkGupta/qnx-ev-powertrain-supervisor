@@ -1,0 +1,14 @@
+G-R01-precondition PASS
+G-R01-positive-drop PASS
+G-R02-negative-drop PASS
+G-R03-sign-reversal PASS
+G-R04-rise PASS
+G-R05-new-cap PASS
+G-R06-zero PASS
+G-R07-input-not-time FAIL
+P-R01-domain-exit-status PASS
+P-R02-atomic-reject PASS
+P-R03-valid-committed-state PASS
+P-R04-invalid-parameter PASS
+P-R05-invalid-parameter-atomic PASS
+Regression 12 PASS 1 FAIL

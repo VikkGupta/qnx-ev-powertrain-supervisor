@@ -1,0 +1,13 @@
+{
+  "test_schedule_math": true,
+  "test_guardian_time": true,
+  "test_guardian": true,
+  "test_plant_vmodel": true,
+  "test_v071_regression": true,
+  "baseline_red": true,
+  "bidirectional_slew": true,
+  "remove_candidate_validation": true,
+  "remove_parameter_validation": true,
+  "conflate_input_time": true,
+  "remove_sign_interlock": true
+}

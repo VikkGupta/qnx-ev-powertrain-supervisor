@@ -1,0 +1,53 @@
+{
+  "purpose": "Small unmodified target trace fixtures for parser/regression development, NOT ground-truth optimal advice or independent ML evaluation. Deliberate fault rows can contain NaN/Inf. Full archives retained separately.",
+  "fixtures": {
+    "nominal_r01": {
+      "campaign": "campaign_20261203T045821Z_af45c1f5",
+      "archive": "evidence(2).zip",
+      "files_sha256": {
+        "nominal_r01_release.csv": "d92b5b228702de6c52d74a110ddbf31a28f30ed3a0671734b1af23dd91193a7e",
+        "nominal_r01_steps.csv": "0ac65606eca0cfd9d0799debfeb35a8c626f105a81d77c2e9618c834db794808",
+        "nominal_r01_meta.csv": "a58d104a5d6ba27ec01316b62d9bdd24f8690207d4218b6632845d9a80b57aaa",
+        "nominal_r01.log": "fd3c7d7196604f3d0327b937f45ad82b19681040431637d777df5eb1e09625a8",
+        "nominal_r01.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "seed": 9001
+    },
+    "advice_valid_r01": {
+      "campaign": "campaign_20261203T045821Z_af45c1f5",
+      "archive": "evidence(2).zip",
+      "files_sha256": {
+        "advice_valid_r01_release.csv": "aedd23c1205c0173c6fcb36f1ed294894f80685441fde2e54f5d4b810de3f2b6",
+        "advice_valid_r01_steps.csv": "8c181f1d6e3a1a315f03d24b408814fa5fa721147fd11e921b7d5fc6ae46fc66",
+        "advice_valid_r01_meta.csv": "70927cc56c10cbb97058c30944d6262b8827056b91bfa8c92d26693297b8a7a4",
+        "advice_valid_r01.log": "782c8358c8681cccffc30bd9d9cd36fa8a7839e3fbae6cf48d77b5484e669bca",
+        "advice_valid_r01.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "seed": 9001
+    },
+    "advice_expire_dispatch_r01": {
+      "campaign": "campaign_20261203T050852Z_4d026ce2",
+      "archive": "campaign_20261203T050852Z_4d026ce2.zip",
+      "files_sha256": {
+        "advice_expire_dispatch_r01_release.csv": "b32c228ae933cb183877bc8331b6e5052117081cd9b3845c0a4ba31db7fba24a",
+        "advice_expire_dispatch_r01_steps.csv": "23faca9316074ca1ffbdb703d3e0abae4f25cf0607219ac6b2db26ca43bc25f1",
+        "advice_expire_dispatch_r01_meta.csv": "e0b715b71eda10cdb672a787e5ee726cd6445d3f041fe3b4d7ca30c67ff806a8",
+        "advice_expire_dispatch_r01.log": "b1ed533bae03a7f553252c6db35a37e026de7ee2c6233ccf7423c23e4deca8cb",
+        "advice_expire_dispatch_r01.exit": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+      },
+      "seed": 9001
+    },
+    "partial_fault_r01": {
+      "campaign": "campaign_20261203T051721Z_40459afd",
+      "archive": "campaign_20261203T051721Z_40459afd.zip",
+      "files_sha256": {
+        "partial_fault_r01_release.csv": "2548f07cc443de3e17b936cc63a7e75418e4a11100cf19f45e97396f53391170",
+        "partial_fault_r01_steps.csv": "09f65e93d39d8345d7aa92ff3b5823ce74d7f86e189717868da8ea8cd367dbad",
+        "partial_fault_r01_meta.csv": "fe53fe80a3297694dcccca566d3130e0475728af79e80671e3e4ea37e6dcc768",
+        "partial_fault_r01.log": "59e30ef73f918cc4c0c162c67ad197e58dbc40d36a9a615c2f68612fa611316f",
+        "partial_fault_r01.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "seed": 9001
+    }
+  }
+}

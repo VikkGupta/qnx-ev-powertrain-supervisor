@@ -1,0 +1,32 @@
+# v0.7.1 corrective V-model record
+
+## Design requirements and acceptance
+
+| ID | Requirement | Evidence / result |
+|---|---|---|
+| G-R01/R02 | Same-sign magnitude reduction immediately follows the smaller current demand; increasing magnitude at most 20 Nm per executed decision | Regression positive and negative abrupt drops, SIL demand-drop/randomized cases. Baseline red, candidate green. |
+| G-R03/R04/R06 | Sign reversal crosses zero; increase limited; zero demand immediate | Regression and SIL exact expected torque. |
+| G-R05 | Valid advisory can only restrict local envelope; shrinking cap applies immediately | Regression and cap-drop SIL; TTL inclusive and stale replay tests. |
+| G-R07 | Signal-only invalidity must not masquerade as time fault | Regression, invalid signal and timing scenarios. Invalid context still uses BAD_BASE + BAD_TIME. |
+| P-R01/R02/R03 | Candidate state outside domain rejected atomically; status 7, no state/tick commit | Baseline red, candidate green, sustained regeneration + boundary tests. |
+| P-R04/R05 | Invalid parameter vector rejected before stepping; state/tick unchanged | Baseline red, candidate green; mass corruption to -1 kg. |
+| I-R01 | Report actual successful steps including partial final batch; plant failure causes nonzero runtime exit | Runtime source changed to report plant.tick_index; host build clean. Target failure-path execution not yet verified. |
+| V-R01 | Scenario oracle compares exact expected flags, advice acceptance and torque; compares plant return, state validity and tick accounting | 42 host scenarios PASS at supplied configuration. |
+| V-R02 | Independent algebraic residual checks at every successful substep | DC/electrical/thermal/force/yaw and Euler identities, limits. Not full physical-model validation. |
+| V-R03 | Selected reintroduced defects are detected | Five mutation checks killed by expected named regression failure, not simply compiler errors. |
+| T-R01 | No QNX missed release, overruns or invalid timing samples | Pending; no change to 10 ms requirement. |
+| I-R02 | Actual QNX runtime torque path verified under injected faults | Pending; host harness calls plant directly, no target fault injection. |
+
+## Design choices
+Magnitude-only slew replaces bidirectional slew. Immediate drop can produce abrupt vehicle deceleration or torque release; real calibration/jerk limits and safety concept not established. We selected explicit reject-and-terminate for low-speed domain exit rather than changing the bicycle model or implementing standstill. A new status is emitted for any finite out-of-domain candidate. State/tick commit is atomic per 1 ms step, not per 10 ms batch. Prior successful substeps are retained. Parameter validation now occurs on each step (extra target cost must be measured). No claims about recovering from arbitrary corruption. The runtime treats status 7 as nonzero failure, not an accepted driving stop. The advisory fallback policy, SOC/temp thresholds and parameter values are unchanged. Fault combinations are limited; no new receiver, watchdog, power supervisor, wheel dynamics or plant calibration.
+
+## Campaign structure
+42 scenario types = original 30 plus 12: demand_drop_positive, demand_drop_negative, cap_drop, ttl_exact, late_exact, combined_fault, clock_regression, invalid_parameter, low_mu, uphill, downhill, low_speed_exit. See `sil/run_campaign.py` for executable definitions. Repetitions reset guardian and plant once at start; no silent reset after a fault. Default reference inputs: 50/75 Nm, steer .01 rad, mu .95, grade 0; initial vx 15 m/s, SOC .8, temp 25 C. The low-speed boundary starts at .5001 m/s. Corruption events at cycle 11 terminate that trajectory. Synthetic release slot tests do not emulate OS scheduling. Component SIL intentionally continues zero-torque simulated steps after invalid guardian inputs; actual QNX runtime fail-stops on BAD_BASE/BAD_TIME. Therefore not a QNX runtime integration test.
+
+Trace rows represent one attempted guardian batch. `pre_*` and `post_*` are batch start/end; `diag_state_*`, `diag_sample_tick` and `diag_*` describe the final attempted 1 ms step, not the entire batch. Invalid-input diagnostics are status-dependent, not a physical sample. All successful substeps are checked in memory; trace retains last diagnostic sample per batch, not per-substep telemetry. `tick_after - tick_before == plant_steps`; no simulated time added by a rejected step. `expected_fault_terminal` and `expected_low_speed_terminal` are planned successful test outcomes, not successful plant updates. State-domain oracle checks valid committed states. Low-speed event expectation uses the reported candidate derivative plus independent domain threshold, not an independent full RHS. Numerical tolerances: abs 1e-7 default for algebraic balances, 1e-5 for power/force, plus 1e-9 relative; exact flags. Independent residuals can expose inconsistencies but shared assumptions and correlated diagnostic errors remain possible. No full vehicle mechanical-energy balance in turns, no independent experimental data or MATLAB differential test. No physical safety claim.
+
+## Executed results
+Linux native GCC C99 strict warnings build of all five suites and POSIX host runtime succeeded. Regression on untouched v0.7: 5 PASS/8 FAIL. Corrected regression: 13 PASS/0 FAIL. All 155 assertions passed. Five selected mutations killed. SIL complete: 42 scenarios x 2 repetitions x up to 400 cycles = 84 trajectories; 70 ran full length, 10 planned invalid-input/state/parameter terminal events, 4 low-speed terminal events; 28,752 guardian rows, 287,392 successful plant substeps, zero failing oracle rows. The larger 3x1000 campaign was interrupted and is excluded from evidence. A preliminary 1x400 sweep passed but was superseded by the completed final trace. Repeated deterministic scenarios are not statistically independent. Evidence does not establish safety, runtime deadlines, or model validity. Source hashes in manifest; exact raw trace hash in release record.
+
+## Open gates
+QNX cross-compile/test and strict/diagnostic timing validation; targeted runtime injection with torque-path and partial-batch observation; MATLAB MIL/SIL differential evaluation, parameter provenance and physical validation; fault recovery policy, advisory expiry hazard analysis, explicit JEV ICD; structural coverage, broader mutation testing, boundary/parameter combinations and higher-speed/SOC/thermal driving conditions.

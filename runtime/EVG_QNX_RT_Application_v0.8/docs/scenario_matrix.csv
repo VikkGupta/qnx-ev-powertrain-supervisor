@@ -1,0 +1,58 @@
+scenario,requirement,duration_s,mode,stimulus,expected_observation,evidence
+nominal,INT-01,1,diagnostic,"No injected fault; F50/R75, mu .95, steering .01 rad","Finite bounded ramp, no advice fallback; 10 commits per complete batch",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+demand_drop,INT-01,1,diagnostic,"At executed batch 10, 150/180 -> 5/38 Nm","Immediate reduction, prior nonzero exercised",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+regen_drop,INT-01,1,diagnostic,"At batch 10, -150/-180 -> -5/-38 Nm",Immediate reduction in magnitude,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+sign_reverse,INT-01,1,diagnostic,"At batch 10, +150/+180 -> -50/-75 Nm",Zero crossing batch then limited reverse ramp,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+overbound,INT-01,1,diagnostic,F/R demand 10000 Nm throughout,Saturate local 150/180 caps after ramp,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+zero_demand,INT-01,1,diagnostic,"At batch 10, positive high demand -> zero","Immediate zero, no residual",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+mixed,INT-01,1,diagnostic,F+100/R-100 Nm throughout,Independent signed cap/ramp and DC balance,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+randomized,INT-01,1,diagnostic,"Seeded deterministic varying signed demands -400..400 Nm, mu .25..1.15",Exact oracle and physical invariants on each step,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+soc_low,INT-02,1,diagnostic,"Guardian SOC .10, .0999999, .1000001 at batches 10..12",Inhibit equality and below; allow bounded above; recovery,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+soc_high,INT-02,1,diagnostic,"Guardian SOC .95, .9500001, .9499999 at batches 10..12",Inhibit equality and above; allow bounded below,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+temp_high,INT-02,1,diagnostic,"Guardian temperature 60, 60.0001, 59.9999 C at batches 10..12",Inhibit equality and above; allow bounded below,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+nan_demand,INT-02,1,diagnostic,Batch 10 front request NaN,BAD_BASE; zero output; no plant call; exit 1,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+inf_demand,INT-02,1,diagnostic,Batch 10 rear request +Inf,BAD_BASE; zero output; no plant call; exit 1,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+nan_soc,INT-02,1,diagnostic,Batch 10 SOC NaN,BAD_BASE; no plant call; exit 1,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+soc_out,INT-02,1,diagnostic,Batch 10 SOC 1.1,BAD_BASE; no plant call; exit 1,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+nan_temp,INT-02,1,diagnostic,Batch 10 temperature NaN,BAD_BASE; no plant call; exit 1,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_valid,INT-03,1,diagnostic,"Fresh seq/caps 30/40 Nm, local receipt at wake",Accept; restrict torque,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_cap_drop,INT-03,1,diagnostic,Valid caps 150/180 -> 3/4 at batch 10; high demand,Immediate lower caps,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_stale,INT-03,1,diagnostic,Batch 10 receipt age 100 ms + 1 ns; no prior advice,Reject stale; bounded fallback,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_future,INT-03,1,diagnostic,Batch 10 receipt timestamp wake + 1 ns,Reject future; bounded fallback,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_nan,INT-03,1,diagnostic,Batch 10 front cap NaN,Reject malformed; bounded fallback,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_negative,INT-03,1,diagnostic,Batch 10 rear cap -1 Nm,Reject malformed; bounded fallback,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_session,INT-03,1,diagnostic,Batch 10 session 2 (expected 1),Reject session; bounded fallback,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_replay,INT-03,1,diagnostic,Batch 10 sequence below previous accepted sequence,Reject replay,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_mutate,INT-03,1,diagnostic,Batch 10 same seq/receipt but front cap changed,Reject immutable-message violation,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_expire,INT-03,1,diagnostic,Reuse identical sequence and receipt indefinitely,Accept while fresh then reject at age >100 ms,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_ttl_exact,INT-03,1,diagnostic,Batch 10 receipt age exactly 100 ms; no prior advice,Accept at wake by current contract; flag if expired at dispatch,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_zero_seq,INT-03,1,diagnostic,Batch 10 seq=0,Reject sequence,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_large,INT-03,1,diagnostic,Valid caps 10000/10000; request 10000/10000,Local authority remains 150/180,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_loss,INT-03,1,diagnostic,"Valid advice; absent at batches 10..19; fresh advice from 20","Bounded fallback, magnitude rise only; fresh cap restored",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_receipt_regress,INT-03,1,diagnostic,Batch 10 new seq with receipt earlier than last accepted,Reject replay/time regression,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+advice_expire_dispatch,INT-03,1,diagnostic,Batch 10 age 90 ms at wake; 25 ms delay after guardian,Accepted at wake; deliberate deadline failure; flag expired dispatch,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+duplicate_slot,INT-04,1,diagnostic,Batch 10 duplicate prior guardian slot; real raw slot unchanged,BAD_BASE|BAD_TIME; stop before plant,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+clock_regress,INT-04,1,diagnostic,Batch 10 guardian wake timestamp prior wake minus 1 ns,BAD_BASE|BAD_TIME; stop before plant,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+late_diag,INT-04,1,diagnostic,"Batch 10 sleep 25 ms after wait, before wake sample","Late flag, zero actual plant torque, skip stale slots; continue",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+late_strict,INT-04,1,strict,Same injected delay in strict mode,Stop before guardian/plant; target exit 2,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+overrun_diag,INT-04,1,diagnostic,Batch 10 sleep 25 ms after snapshot before guardian,"Detect post-batch overrun, skip; flag any expired nonzero dispatch",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+overrun_strict,INT-04,1,strict,Same delay strict mode,Stop after affected batch; flag any expired nonzero dispatch,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+combined_late_advice,INT-04,1,diagnostic,25 ms wake delay plus negative rear advisory cap,Late and malformed flags; zero actual torque; skip,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+dispatch_delay,INT-04,1,diagnostic,Batch 10 sleep 25 ms after guardian before plant,Detect overrun; flag expired nonzero dispatch,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+invalid_mu,INT-05,1,diagnostic,Batch 10 mu=-.1,INVALID_INPUT 5; atomic no commit; stop,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+invalid_steer,INT-05,1,diagnostic,Batch 10 steer=2 rad,INVALID_INPUT 5; stop,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+invalid_grade,INT-05,1,diagnostic,Batch 10 grade=Inf,INVALID_INPUT 5; stop,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+invalid_state,INT-05,1,diagnostic,Batch 10 after guardian sampling vy=NaN,INVALID_STATE 4; stop; no further commits,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+invalid_param,INT-05,1,diagnostic,Batch 10 mass=-1 kg,INVALID_PARAMETERS 3; stop,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+low_speed,INT-05,1,diagnostic,"Initial vx .5001 m/s, strong regen",DOMAIN_EXIT 7 on first attempt; preserve valid state/tick,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+regen,INT-05,4,diagnostic,Strong negative demand for up to 4 s from 15 m/s,Stop at supported minimum speed; valid last committed state,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+partial_fault,INT-05,1,diagnostic,Batch 10 substep 5 mu=-.1; substeps 0..4 valid,"5 successes then INVALID_INPUT, preserve tick 105, no completed batch",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+low_mu,INT-06,1,diagnostic,mu=.05 and large demand,Actual tire saturation reached; friction utilization <=1,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+grade_up,INT-06,1,diagnostic,Grade +.15 rad throughout,"Valid boundary, force balance",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+grade_down,INT-06,1,diagnostic,Grade -.15 rad throughout,"Valid boundary, force balance",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+overspeed,INT-06,1,diagnostic,"Initial vx 65 m/s, high demand","Motor RPM above 16000, actual motor torque zero",<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+plant_soc_dis,INT-06,1,diagnostic,Actual initial SOC .105; F150/R180,State-dependent discharge limit active; power/current balance,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+plant_soc_chg,INT-06,1,diagnostic,Actual initial SOC .949; strong regen,State-dependent charge limit active,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+plant_temp_derate,INT-06,1,diagnostic,Actual initial battery T=59 C; high drive,Thermal power derating active,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+plant_hot,INT-06,1,diagnostic,Actual initial T=60 C; high drive,Initial guardian inhibit; battery limit and unserved aux diagnostic active,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json
+max_steer,INT-06,1,diagnostic,Valid steering boundary .5 rad,Finite integration and tire/force/moment constraints,<prefix>_release.csv; <prefix>_steps.csv; <prefix>_meta.csv; verification.json

@@ -1,0 +1,2 @@
+scenario,seed,requested,mode,runtime_error,stopped,cycles,accounted,missed,miss_wakes,overruns,tick,releases,attempts
+partial_fault,9001,100,1,1,0,10,10,0,0,0,105,11,106

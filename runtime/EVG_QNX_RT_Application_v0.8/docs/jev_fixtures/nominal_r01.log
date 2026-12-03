@@ -1,0 +1,78 @@
+EVG v0.8 FAULT-INJECTION BUILD; scenario=nominal seed=9001; not for vehicle actuation
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688001000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Plant API model: 0.4.0-matlab-reference-port | API v1
+Driver request (pre-guardian): front torque=50.0 Nm, rear torque=75.0 Nm, steering=0.0100 rad, mu=0.95, grade=0.0000 rad
+Starting 100 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: DIAGNOSTIC (continue after late releases; skip stale slots, no catch-up).
+FI in-memory release/substep tracing; CSV export after observation window.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.7.1 ===
+Requested duration          : 1 s
+Run mode                    : DIAGNOSTIC (continue, skip stale slots)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 100 / 100
+Completed OS cycles         : 100
+Release observations        : 100
+Completed plant substeps    : 1000
+Simulated model time        : 1.000 s
+Wall-clock elapsed          : 1.000705 s
+Achieved plant-batch rate   : 99.930 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 100
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 2213.394 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  advisory age semantics     : local receipt timestamp only; remote clock cannot be compared
+  guardian decisions         : 100
+  no-advice fallbacks        : 100
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : test-injected inputs; no external advisory receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688001000 cycles/s
+  valid batch timing samples: 100 / 100
+  invalid batch timing obs. : 0
+  batch mean / max          : 24.645 / 49.554 us
+  batch p99 / p99.9         : 46.221 / 49.554 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 21.811 / 46.464 us
+  batch p99 / p99.9         : 43.209 / 46.464 us
+  elapsed-minus-CPU mean/max: 2.834 / 14.899 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 99
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : 0.108 us
+  min / max signed jitter   : -1548.264 / 1298.965 us
+  max absolute jitter       : 1548.264 us
+  abs jitter p99 / p99.9    : 1548.264 / 1548.264 us
+  abs jitter histogram      : <=100us=32, 100-500us=64, 0.5-1ms=1, 1-2ms=2, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 638.526 / 2213.394 us
+  p99 / p99.9               : 1031.644 / 2213.394 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 16.432618 m/s
+  vy                       : -0.020181 m/s
+  yaw rate                 : 0.055089 rad/s
+  SOC                      : 0.799829
+  battery temperature      : 25.000426 degC
+============================================
+DIAGNOSTIC WINDOW COMPLETED: 100 batches executed, 0 release slots skipped; no catch-up bursts.
+TIMING ACCEPTANCE PASSED: no release misses, overruns or invalid timing samples observed.

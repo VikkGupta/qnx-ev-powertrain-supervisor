@@ -1,0 +1,243 @@
+Host build: evg_qnx_rt_app
+Host build: evg_qnx_rt_fi
+Host build: test_schedule_math
+Host build: test_guardian_time
+Host build: test_guardian
+Host build: test_plant_vmodel
+Host build: test_v071_regression
+Evidence directory: /tmp/v08/EVG_QNX_RT_Application_v0.8/evidence/v08/campaign_20261203T045033Z_3b30c155
+Target component tests
+EVG schedule arithmetic: 62 PASS, 0 FAIL
+EVG guardian timebase: 18 PASS, 0 FAIL
+EVG guardian: 39 PASS, 0 FAIL
+PASS PLANT-001-default-init
+PASS PLANT-002-initial-tick-zero
+PASS PLANT-003-valid-RHS
+PASS PLANT-004-valid-step
+PASS PLANT-005-output-prestep-state
+PASS PLANT-006-output-prestep-index
+PASS PLANT-007-one-step-index
+PASS PLANT-008-Euler-step-consistency
+PASS PLANT-009-finite-state
+PASS PLANT-010-NaN-input-rejected
+PASS PLANT-011-NaN-input-state-unchanged
+PASS PLANT-012-invalid-mu-rejected
+PASS PLANT-013-invalid-mu-state-unchanged
+PASS PLANT-014-infinite-steer-rejected
+PASS PLANT-015-infinite-steer-state-unchanged
+PASS PLANT-016-uninitialized-rejected
+PASS PLANT-017-null-argument-rejected
+PASS PLANT-018-default-parameters-valid
+PASS PLANT-019-default-state-valid
+PASS PLANT-020-NaN-state-rejected
+PASS PLANT-021-NaN-parameter-rejected
+PASS PLANT-022-repeatable-default-init
+PASS PLANT-023-1000-step-execution
+EVG plant V-model tests: 23 PASS, 0 FAIL
+G-R01-precondition PASS
+G-R01-positive-drop PASS
+G-R02-negative-drop PASS
+G-R03-sign-reversal PASS
+G-R04-rise PASS
+G-R05-new-cap PASS
+G-R06-zero PASS
+G-R07-input-not-time PASS
+P-R01-domain-exit-status PASS
+P-R02-atomic-reject PASS
+P-R03-valid-committed-state PASS
+P-R04-invalid-parameter PASS
+P-R05-invalid-parameter-atomic PASS
+Regression 13 PASS 0 FAIL
+=== baseline_01_normal ===
+Runtime exit: 0
+=== baseline_01_traced (diagnostic, 2s) ===
+Runtime exit: 0
+=== nominal_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== demand_drop_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== regen_drop_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== sign_reverse_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== overbound_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== zero_demand_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== mixed_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== randomized_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== soc_low_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== soc_high_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== temp_high_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== nan_demand_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== inf_demand_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== nan_soc_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== soc_out_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== nan_temp_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== advice_valid_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_cap_drop_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_stale_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_future_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_nan_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_negative_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_session_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_replay_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_mutate_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_expire_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_ttl_exact_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_zero_seq_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_large_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_loss_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_receipt_regress_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== advice_expire_dispatch_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== duplicate_slot_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== clock_regress_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== late_diag_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== late_strict_r01 (strict, 1s) ===
+Runtime exit: 2
+=== overrun_diag_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== overrun_strict_r01 (strict, 1s) ===
+Runtime exit: 2
+=== combined_late_advice_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== dispatch_delay_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== invalid_mu_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== invalid_steer_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== invalid_grade_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== invalid_state_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== invalid_param_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== low_speed_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== regen_r01 (diagnostic, 4s) ===
+Runtime exit: 1
+=== partial_fault_r01 (diagnostic, 1s) ===
+Runtime exit: 1
+=== low_mu_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== grade_up_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== grade_down_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== overspeed_r01 (diagnostic, 1s) ===
+Runtime exit: 2
+=== plant_soc_dis_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== plant_soc_chg_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== plant_temp_derate_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== plant_hot_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+=== max_steer_r01 (diagnostic, 1s) ===
+Runtime exit: 0
+Baseline pair baseline_01_normal {'normal': {'batch_elapsed_mean_us': 7.069, 'batch_elapsed_max_us': 25.199, 'batch_cpu_mean_us': 6.359, 'missed_slots': 0, 'overruns': 0, 'steps': 2000}, 'instrumented': {'batch_elapsed_mean_us': 13.703, 'batch_elapsed_max_us': 129.804, 'batch_cpu_mean_us': 12.918, 'missed_slots': 0, 'overruns': 0, 'steps': 2000}, 'normal_exit': 0, 'valid': True}
+baseline_01_traced                  PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 2000 skipped=0
+nominal_r01                         PASS         timing=FAIL                    dispatch=NO_VIOLATION_OBSERVED  steps=  980 skipped=2
+demand_drop_r01                     PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+regen_drop_r01                      PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+sign_reverse_r01                    PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+overbound_r01                       PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+zero_demand_r01                     PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+mixed_r01                           PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+randomized_r01                      PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+soc_low_r01                         PASS         timing=FAIL                    dispatch=NO_VIOLATION_OBSERVED  steps=  990 skipped=1
+soc_high_r01                        PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+temp_high_r01                       PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+nan_demand_r01                      PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+inf_demand_r01                      PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+nan_soc_r01                         PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+soc_out_r01                         PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+nan_temp_r01                        PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+advice_valid_r01                    PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_cap_drop_r01                 PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_stale_r01                    PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_future_r01                   PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_nan_r01                      PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_negative_r01                 PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_session_r01                  PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_replay_r01                   PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_mutate_r01                   PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_expire_r01                   PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_ttl_exact_r01                PASS         timing=PASS                    dispatch=FINDING                steps= 1000 skipped=0
+advice_zero_seq_r01                 PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_large_r01                    PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_loss_r01                     PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_receipt_regress_r01          PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+advice_expire_dispatch_r01          PASS         timing=INJECTED_MISS_OBSERVED  dispatch=FINDING                steps=  980 skipped=2
+duplicate_slot_r01                  PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+clock_regress_r01                   PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+late_diag_r01                       PASS         timing=INJECTED_MISS_OBSERVED  dispatch=NO_VIOLATION_OBSERVED  steps=  980 skipped=2
+late_strict_r01                     PASS         timing=INJECTED_MISS_OBSERVED  dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=2
+overrun_diag_r01                    PASS         timing=INJECTED_MISS_OBSERVED  dispatch=FINDING                steps=  980 skipped=2
+overrun_strict_r01                  PASS         timing=INJECTED_MISS_OBSERVED  dispatch=FINDING                steps=  110 skipped=2
+combined_late_advice_r01            PASS         timing=INJECTED_MISS_OBSERVED  dispatch=NO_VIOLATION_OBSERVED  steps=  980 skipped=2
+dispatch_delay_r01                  PASS         timing=INJECTED_MISS_OBSERVED  dispatch=FINDING                steps=  980 skipped=2
+invalid_mu_r01                      PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+invalid_steer_r01                   PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+invalid_grade_r01                   PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+invalid_state_r01                   PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+invalid_param_r01                   PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  100 skipped=0
+low_speed_r01                       PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=    0 skipped=0
+regen_r01                           PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps= 3146 skipped=0
+partial_fault_r01                   PASS         timing=NOT_FULL_WINDOW         dispatch=NO_VIOLATION_OBSERVED  steps=  105 skipped=0
+low_mu_r01                          PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+grade_up_r01                        PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+grade_down_r01                      PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+overspeed_r01                       PASS         timing=FAIL                    dispatch=NO_VIOLATION_OBSERVED  steps=  990 skipped=1
+plant_soc_dis_r01                   PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+plant_soc_chg_r01                   PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+plant_temp_derate_r01               PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+plant_hot_r01                       PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+max_steer_r01                       PASS         timing=PASS                    dispatch=NO_VIOLATION_OBSERVED  steps= 1000 skipped=0
+{
+  "functional": {
+    "PASS": 58
+  },
+  "timing": {
+    "PASS": 33,
+    "FAIL": 3,
+    "NOT_FULL_WINDOW": 15,
+    "INJECTED_MISS_OBSERVED": 7
+  },
+  "dispatch_findings": 5,
+  "successful_steps": 46521,
+  "releases": 4667,
+  "attempts": 46529
+}
+Final campaign exit: 2 Evidence: /tmp/v08/EVG_QNX_RT_Application_v0.8/evidence/v08/campaign_20261203T045033Z_3b30c155

@@ -1,0 +1,2 @@
+# Preserve the frozen distribution and trace hashes across Windows checkouts.
+* -text
