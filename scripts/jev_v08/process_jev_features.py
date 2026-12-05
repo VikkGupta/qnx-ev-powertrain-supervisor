@@ -48,6 +48,7 @@ REPORT_FIELDS = (
     "slot",
     "schema_version",
     "decision_reached",
+    "guardian_called",
     "observation_usable",
     "batch_outcome",
     "batch_complete",
@@ -109,6 +110,8 @@ def process_release_csv(input_path, output_path, report_path=None):
             # Explain why this observation was not used for feature extraction.
             if not classification["decision_reached"]:
                 exclusion_reason = "decision_not_reached"
+            elif not classification["guardian_called"]:
+                exclusion_reason = "guardian_not_called"
             else:
                 exclusion_reason = (
                     validation_errors or "inputs_not_advisory_usable"
@@ -119,6 +122,7 @@ def process_release_csv(input_path, output_path, report_path=None):
             "slot": row["slot"],
             "schema_version": table.schema_version,
             "decision_reached": classification["decision_reached"],
+            "guardian_called": classification["guardian_called"],
             "observation_usable": classification["observation_usable"],
             "batch_outcome": classification["batch_outcome"],
             "batch_complete": classification["batch_complete"],

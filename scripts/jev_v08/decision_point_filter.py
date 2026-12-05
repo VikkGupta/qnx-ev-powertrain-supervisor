@@ -28,6 +28,12 @@ def classify_release(row):
 
     decision_reached = decision_timestamp > 0
 
+    # EM-01: only rows where Guardian was actually called are offline candidates.
+    guardian_called_value = _read_integer(row, "called")
+    if guardian_called_value not in (0, 1):
+        raise ValueError("called must be either 0 or 1")
+    guardian_called = guardian_called_value == 1
+
     # Validate the four approved vehicle observations.
     validation = validate_inputs(
         row.get("request_f"),
@@ -38,7 +44,9 @@ def classify_release(row):
 
     # An observation is usable only if a decision point was reached and inputs pass validation.
     observation_usable = (
-        decision_reached and validation["advisory_usable"]
+        decision_reached
+        and guardian_called
+        and validation["advisory_usable"]
     )
 
     # Read plant outcome fields separately from the observation.
@@ -64,6 +72,7 @@ def classify_release(row):
 
     return {
         "decision_reached": decision_reached,
+        "guardian_called": guardian_called,
         "observation_usable": observation_usable,
         "batch_outcome": batch_outcome,
         "batch_complete": batch_complete,

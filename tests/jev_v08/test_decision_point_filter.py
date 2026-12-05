@@ -8,6 +8,7 @@ from scripts.jev_v08.decision_point_filter import classify_release
 def make_release(**overrides):
     row = {
         "decision": "24684258850329",
+        "called": "1",
         "request_f": "50",
         "request_r": "75",
         "soc": "0.8",
@@ -27,6 +28,7 @@ def test_normal_release_is_usable_and_complete():
     result = classify_release(make_release())
 
     assert result["decision_reached"] is True
+    assert result["guardian_called"] is True
     assert result["observation_usable"] is True
     assert result["batch_outcome"] == "completed"
     assert result["batch_complete"] is True
@@ -87,6 +89,20 @@ def test_incomplete_batch_is_not_complete():
     assert result["batch_complete"] is False
 
 
+def test_release_without_guardian_call_is_not_usable():
+    result = classify_release(make_release(called="0"))
+
+    assert result["decision_reached"] is True
+    assert result["guardian_called"] is False
+    assert result["observation_usable"] is False
+
+
+@pytest.mark.parametrize("called", ["-1", "2", "abc"])
+def test_invalid_called_value_is_rejected(called):
+    with pytest.raises(ValueError, match="called"):
+        classify_release(make_release(called=called))
+
+
 def test_negative_decision_timestamp_is_rejected():
     with pytest.raises(ValueError, match="must not be negative"):
         classify_release(make_release(decision="-1"))
@@ -94,7 +110,7 @@ def test_negative_decision_timestamp_is_rejected():
 
 @pytest.mark.parametrize(
     "field",
-    ["completed", "strict_stop", "terminal", "steps"],
+    ["called", "completed", "strict_stop", "terminal", "steps"],
 )
 def test_missing_outcome_field_is_rejected(field):
     row = make_release()

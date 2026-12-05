@@ -19,6 +19,7 @@ def make_release(**overrides):
         "slot": "1",
         "batch": "0",
         "decision": "24684258850329",
+        "called": "1",
         "request_f": "50",
         "request_r": "75",
         "soc": "0.8",
@@ -111,7 +112,7 @@ def test_decision_not_reached_is_reported(tmp_path):
 
     write_release_csv(
         input_path,
-        [make_release(decision="0")],
+        [make_release(decision="0", called="0")],
     )
 
     feature_count, report_count, _ = process_release_csv(
@@ -131,6 +132,35 @@ def test_decision_not_reached_is_reported(tmp_path):
     assert report[0]["batch_outcome"] == "not_reached"
     assert report[0]["exclusion_reason"] == "decision_not_reached"
 
+
+def test_guardian_not_called_is_reported_but_not_extracted(tmp_path):
+    input_path = tmp_path / "guardian_not_called.csv"
+    output_path = tmp_path / "features.csv"
+
+    write_release_csv(
+        input_path,
+        [make_release(called="0")],
+    )
+
+    feature_count, report_count, _ = process_release_csv(
+        input_path,
+        output_path,
+    )
+
+    assert feature_count == 0
+    assert report_count == 1
+    assert read_csv(output_path) == []
+
+    report_path = output_path.with_name(
+        "features_processing_report.csv"
+    )
+    report = read_csv(report_path)
+
+    assert report[0]["decision_reached"] == "True"
+    assert report[0]["guardian_called"] == "False"
+    assert report[0]["observation_usable"] == "False"
+    assert report[0]["included_in_features"] == "False"
+    assert report[0]["exclusion_reason"] == "guardian_not_called"
 
 def test_strict_stop_observation_still_produces_features(tmp_path):
     input_path = tmp_path / "strict_stop.csv"
