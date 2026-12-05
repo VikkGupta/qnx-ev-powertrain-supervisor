@@ -168,6 +168,69 @@ def process_release_csv(input_path, output_path, report_path=None):
     return len(processed_rows), len(report_rows), table.schema_version
 
 
+
+def resolve_fixture_dir(campaign, custom_fixture_dir=None, campaign_root=None):
+    """Resolve the directory containing a campaign's release CSV files."""
+
+    # Define the default directory for each fixture campaign.
+    campaign_dirs = {
+        "legacy": DEFAULT_FIXTURE_DIR,
+        "v082_qnx": (
+            PROJECT_ROOT
+            / "runtime"
+            / "handover"
+            / "EVG_v083_JEV_Energy_Handover"
+            / "EVG_QNX_RT_Application_v0.8.3"
+            / "docs"
+            / "jev_fixtures_v083"
+            / "v082_qnx"
+        ),
+        
+        "v083_host": (
+            PROJECT_ROOT
+            / "runtime"
+            / "handover"
+            / "EVG_v083_JEV_Energy_Handover"
+            / "EVG_QNX_RT_Application_v0.8.3"
+            / "docs"
+            / "jev_fixtures_v083"
+            / "v083_host"
+        ),
+    }
+
+    # Use a custom directory directly if the user supplied one.
+    if custom_fixture_dir is not None:
+        return Path(custom_fixture_dir)
+
+    # Reject campaign names that are not supported.
+    if campaign not in campaign_dirs:
+        raise ValueError(f"Unknown campaign: {campaign}")
+
+    # Use a test directory when supplied; otherwise use the default.
+    fixture_dir = (
+        Path(campaign_root)
+        if campaign_root is not None
+        else campaign_dirs[campaign]
+    )
+
+    # Legacy fixtures do not use nested campaign folders.
+    if campaign == "legacy":
+        return fixture_dir
+
+    # Find all campaign-specific results directories.
+    campaign_runs = sorted(fixture_dir.glob("campaign_*/results"))
+
+    # Require exactly one campaign results directory.
+    if len(campaign_runs) != 1:
+        raise FileNotFoundError(
+            f"Expected exactly one campaign results folder in "
+            f"{fixture_dir}, found {len(campaign_runs)}"
+        )
+
+    return campaign_runs[0]
+
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Generate engineered JEV features from a release trace."
@@ -176,20 +239,20 @@ def main():
     parser.add_argument(
         "--scenario",
         default="nominal_r01",
-        choices=[
-            "nominal_r01",
-            "advice_valid_r01",
-            "advice_expire_dispatch_r01",
-            "partial_fault_r01",
-        ],
-        help="Reference scenario to process.",
+        help="Scenario name, without the _release.csv suffix.",
+    )
+
+    parser.add_argument(
+        "--campaign",
+        choices=["legacy", "v082_qnx", "v083_host"],
+        default="legacy",
+        help="Fixture campaign to process.",
     )
 
     parser.add_argument(
         "--fixture-dir",
         type=Path,
-        default=DEFAULT_FIXTURE_DIR,
-        help="Directory containing the reference release CSV files.",
+        help="Optional custom directory containing release CSV files.",
     )
 
     parser.add_argument(
@@ -201,28 +264,43 @@ def main():
 
     args = parser.parse_args()
 
-    # Build the input and output file paths.
-    input_path = args.fixture_dir / f"{args.scenario}_release.csv"
-    output_path = args.output_dir / f"{args.scenario}_features.csv"
+    # Find the correct directory containing the campaign's release CSV files.
+    fixture_dir = resolve_fixture_dir(
+        args.campaign,
+        args.fixture_dir,
+    )
 
+    # Build the input and output file paths.
+    input_path = fixture_dir / f"{args.scenario}_release.csv"
+
+    output_path = (
+        args.output_dir
+        / args.campaign
+        / f"{args.scenario}_features.csv"
+    )
+
+    # Check that the requested release trace exists.
     if not input_path.exists():
         raise FileNotFoundError(
             f"Input release CSV not found: {input_path}"
         )
 
-    # Run the integrated pipeline.
+    # Run the integrated feature-processing pipeline.
     feature_count, report_count, schema_version = process_release_csv(
         input_path,
         output_path,
     )
 
+    # Reconstruct the processing report path.
     report_path = output_path.with_name(
         output_path.stem + "_processing_report.csv"
     )
 
+    # Display the processing summary.
     print("=" * 60)
     print("JEV FEATURE PIPELINE")
     print("=" * 60)
+    print(f"Campaign:                 {args.campaign}")
     print(f"Scenario:                 {args.scenario}")
     print(f"Detected schema:          {schema_version}")
     print(f"Usable observations:      {feature_count}")
@@ -234,3 +312,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

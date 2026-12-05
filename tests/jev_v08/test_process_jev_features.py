@@ -4,7 +4,10 @@ import csv
 import pytest
 
 from scripts.jev_v08.parse_v08_traces import REQUIRED_RELEASE_FIELDS
-from scripts.jev_v08.process_jev_features import process_release_csv
+from scripts.jev_v08.process_jev_features import (
+    process_release_csv,
+    resolve_fixture_dir,
+)
 
 
 # Create a valid release record with all required trace columns.
@@ -200,3 +203,61 @@ def test_missing_required_trace_column_is_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="missing required columns"):
         process_release_csv(input_path, output_path)
+
+
+def test_resolve_fixture_dir_finds_single_campaign(tmp_path):
+    # Create one campaign results directory.
+    results_dir = (
+        tmp_path
+        / "campaign_20261203T082858Z_test"
+        / "results"
+    )
+    results_dir.mkdir(parents=True)
+
+    # The resolver should discover and return that directory.
+    resolved = resolve_fixture_dir(
+        "v083_host",
+        campaign_root=tmp_path,
+    )
+
+    assert resolved == results_dir
+
+
+def test_resolve_fixture_dir_rejects_missing_campaign_folder(tmp_path):
+    # An empty campaign directory contains no results folder.
+    with pytest.raises(FileNotFoundError, match="found 0"):
+        resolve_fixture_dir(
+            "v083_host",
+            campaign_root=tmp_path,
+        )
+
+
+def test_resolve_fixture_dir_rejects_multiple_campaign_folders(tmp_path):
+    # Create two campaign results directories.
+    first_results = (
+        tmp_path / "campaign_first" / "results"
+    )
+    second_results = (
+        tmp_path / "campaign_second" / "results"
+    )
+
+    first_results.mkdir(parents=True)
+    second_results.mkdir(parents=True)
+
+    # The resolver must not arbitrarily choose one campaign.
+    with pytest.raises(FileNotFoundError, match="found 2"):
+        resolve_fixture_dir(
+            "v083_host",
+            campaign_root=tmp_path,
+        )
+
+
+def test_resolve_fixture_dir_accepts_custom_directory(tmp_path):
+    custom_dir = tmp_path / "custom_fixtures"
+    custom_dir.mkdir()
+
+    # A custom directory is used directly without campaign discovery.
+    assert resolve_fixture_dir(
+        "v083_host",
+        custom_fixture_dir=custom_dir,
+    ) == custom_dir
