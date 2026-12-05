@@ -40,6 +40,20 @@ REQUIRED_STEP_FIELDS = [
     "steer", "mu", "grade", "mass", "initialized",
 ]
 
+
+# Additional fields introduced in the v0.8.3 trace schema.
+V083_RELEASE_EXTRA_FIELDS = [
+    "gate_stop_ns",
+    "gate_stop_flags",
+    "history_f",
+    "history_r",
+]
+
+V083_STEP_EXTRA_FIELDS = [
+    "auth_flags",
+    "auth_check_ns",
+]
+
 # Add the eight pre-state, post-state and sampled-state fields.
 REQUIRED_STEP_FIELDS += [
     f"{group}{index}"
@@ -51,6 +65,29 @@ REQUIRED_STEP_FIELDS += [
 REQUIRED_STEP_FIELDS += [
     f"d{index}" for index in range(32)
 ]
+
+# Complete v0.8.3 schemas include both legacy and additional fields.
+V083_REQUIRED_RELEASE_FIELDS = (
+    REQUIRED_RELEASE_FIELDS + V083_RELEASE_EXTRA_FIELDS
+)
+
+V083_REQUIRED_STEP_FIELDS = (
+    REQUIRED_STEP_FIELDS + V083_STEP_EXTRA_FIELDS
+)
+
+# Supported schema versions and their required headers.
+RELEASE_SCHEMAS = {
+    "0.8": REQUIRED_RELEASE_FIELDS,
+    "0.8.3": V083_REQUIRED_RELEASE_FIELDS,
+}
+
+STEP_SCHEMAS = {
+    "0.8": REQUIRED_STEP_FIELDS,
+    "0.8.3": V083_REQUIRED_STEP_FIELDS,
+}
+
+
+
 
 # Integer fields are parsed as integers for checking,
 # but their original CSV text is retained in the records.
@@ -88,6 +125,7 @@ class TraceTable:
     headers: list[str]
     rows: list[dict[str, str]]
     required_fields: tuple[str, ...]
+    schema_version: str = "0.8"
     malformed_rows: list[MalformedRow] = field(default_factory=list)
     blank_rows: int = 0
     issues: list[str] = field(default_factory=list)
@@ -113,6 +151,7 @@ def _read_trace(
     integer_fields,
     key_fields,
     trace_name,
+    schema_version,
 ):
     """Read one CSV trace and perform initial structural checks."""
 
@@ -249,31 +288,96 @@ def _read_trace(
         malformed_rows=malformed_rows,
         issues=issues,
         required_fields=tuple(required_fields),
+        schema_version=schema_version,
     )
+
 
 
 def parse_release_csv(file_path):
-    """Parse the QNX release trace."""
+    """Parse a release trace and detect its schema version."""
+
+    file_path = Path(file_path)
+
+    # Read the CSV header to identify its schema version.
+    with file_path.open("r", newline="", encoding="utf-8-sig") as file:
+        headers = next(csv.reader(file), None)
+
+    if headers is None:
+        raise TraceFormatError(f"{file_path.name} is empty.")
+
+    # Find the newest supported schema whose required fields are present.
+    schema_version = None
+    required_fields = None
+
+    for version, fields in reversed(list(RELEASE_SCHEMAS.items())):
+        if all(name in headers for name in fields):
+            schema_version = version
+            required_fields = fields
+            break
+
+    if schema_version is None:
+        missing = [
+            name for name in REQUIRED_RELEASE_FIELDS
+            if name not in headers
+        ]
+
+        raise TraceFormatError(
+            f"{file_path.name}: missing required columns {missing}"
+        )
 
     return _read_trace(
         file_path=file_path,
-        required_fields=REQUIRED_RELEASE_FIELDS,
+        required_fields=required_fields,
         integer_fields=RELEASE_INTEGER_FIELDS,
         key_fields=("slot",),
         trace_name="release",
+        schema_version=schema_version,
     )
+
 
 
 def parse_steps_csv(file_path):
-    """Parse the vehicle plant-step trace."""
+    """Parse a plant-step trace and detect its schema version."""
+
+    file_path = Path(file_path)
+
+    # Read the CSV header to identify its schema version.
+    with file_path.open("r", newline="", encoding="utf-8-sig") as file:
+        headers = next(csv.reader(file), None)
+
+    if headers is None:
+        raise TraceFormatError(f"{file_path.name} is empty.")
+
+    # Find the newest supported schema whose required fields are present.
+    schema_version = None
+    required_fields = None
+
+    for version, fields in reversed(list(STEP_SCHEMAS.items())):
+        if all(name in headers for name in fields):
+            schema_version = version
+            required_fields = fields
+            break
+
+    if schema_version is None:
+        missing = [
+            name for name in REQUIRED_STEP_FIELDS
+            if name not in headers
+        ]
+
+        raise TraceFormatError(
+            f"{file_path.name}: missing required columns {missing}"
+        )
 
     return _read_trace(
         file_path=file_path,
-        required_fields=REQUIRED_STEP_FIELDS,
+        required_fields=required_fields,
         integer_fields=STEP_INTEGER_FIELDS,
         key_fields=("slot", "sub"),
         trace_name="plant-step",
+        schema_version=schema_version,
     )
+
+
 
 
 def print_report(trace):
