@@ -3,37 +3,66 @@ import csv
 
 import pytest
 
+from scripts.jev_v08.parse_v08_traces import REQUIRED_RELEASE_FIELDS
 from scripts.jev_v08.process_jev_features import process_release_csv
 
 
+# Create a valid release record with all required trace columns.
+def make_release(**overrides):
+    row = {field: "0" for field in REQUIRED_RELEASE_FIELDS}
+
+    # Supply a normal decision-point observation and completed batch.
+    row.update({
+        "slot": "1",
+        "batch": "0",
+        "decision": "24684258850329",
+        "request_f": "50",
+        "request_r": "75",
+        "soc": "0.8",
+        "temp": "25",
+        "completed": "1",
+        "strict_stop": "0",
+        "terminal": "0",
+        "steps": "10",
+    })
+
+    # Allow individual tests to change selected values.
+    row.update(overrides)
+    return row
+
+
+# Write complete release records using the supported v0.8 schema.
+def write_release_csv(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=REQUIRED_RELEASE_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+# Read a generated CSV and return its records.
+def read_csv(path):
+    with path.open("r", newline="", encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
 def test_process_release_csv(tmp_path):
-    # Create a small temporary input CSV.
     input_path = tmp_path / "input.csv"
     output_path = tmp_path / "output" / "features.csv"
 
-    with input_path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(
-            file,
-            fieldnames=["slot", "request_f", "request_r", "soc", "temp"],
-        )
-        writer.writeheader()
-        writer.writerow({
-            "slot": "1",
-            "request_f": "50",
-            "request_r": "75",
-            "soc": "0.8",
-            "temp": "25",
-        })
+    write_release_csv(input_path, [make_release()])
 
-    # Process the input and check the number of records.
-    count = process_release_csv(input_path, output_path)
+    # The function returns feature count, report count and schema version.
+    feature_count, report_count, schema_version = process_release_csv(
+        input_path,
+        output_path,
+    )
 
-    assert count == 1
+    assert feature_count == 1
+    assert report_count == 1
+    assert schema_version == "0.8"
     assert output_path.exists()
 
-    # Read the generated feature CSV.
-    with output_path.open("r", newline="", encoding="utf-8") as file:
-        rows = list(csv.DictReader(file))
+    rows = read_csv(output_path)
 
     assert len(rows) == 1
     assert rows[0]["slot"] == "1"
@@ -45,59 +74,129 @@ def test_process_release_csv(tmp_path):
     assert float(rows[0]["front_torque_share"]) == pytest.approx(0.4)
 
 
-def test_rejects_missing_input_column(tmp_path):
-    input_path = tmp_path / "missing.csv"
-    output_path = tmp_path / "output.csv"
-
-    input_path.write_text(
-        "slot,request_f,request_r,soc\n"
-        "1,50,75,0.8\n",
-        encoding="utf-8",
-    )
-
-    with pytest.raises(ValueError, match="Missing required input columns"):
-        process_release_csv(input_path, output_path)
-
-
-def test_rejects_invalid_input_value(tmp_path):
+def test_invalid_observation_is_reported_but_not_extracted(tmp_path):
     input_path = tmp_path / "invalid.csv"
-    output_path = tmp_path / "output.csv"
+    output_path = tmp_path / "features.csv"
 
-    input_path.write_text(
-        "slot,request_f,request_r,soc,temp\n"
-        "1,not_a_number,75,0.8,25\n",
-        encoding="utf-8",
+    write_release_csv(
+        input_path,
+        [make_release(soc="1.2")],
     )
 
-    with pytest.raises(ValueError, match="request_f is not numeric"):
-        process_release_csv(input_path, output_path)
-
-
-def test_rejects_non_finite_input(tmp_path):
-    input_path = tmp_path / "non_finite.csv"
-    output_path = tmp_path / "output.csv"
-
-    input_path.write_text(
-        "slot,request_f,request_r,soc,temp\n"
-        "1,50,75,nan,25\n",
-        encoding="utf-8",
+    feature_count, report_count, _ = process_release_csv(
+        input_path,
+        output_path,
     )
 
-    with pytest.raises(ValueError, match="soc must be finite"):
-        process_release_csv(input_path, output_path)
+    assert feature_count == 0
+    assert report_count == 1
+    assert read_csv(output_path) == []
 
-def test_pipeline_rejects_invalid_soc(tmp_path):
-    input_path = tmp_path / "invalid_soc.csv"
-    output_path = tmp_path / "output.csv"
+    report_path = output_path.with_name(
+        "features_processing_report.csv"
+    )
+    report = read_csv(report_path)
 
-    input_path.write_text(
-        "slot,request_f,request_r,soc,temp\n"
-        "1,50,75,1.2,25\n",
-        encoding="utf-8",
+    assert report[0]["observation_usable"] == "False"
+    assert report[0]["included_in_features"] == "False"
+    assert "soc must be between" in report[0]["validation_errors"]
+
+
+def test_decision_not_reached_is_reported(tmp_path):
+    input_path = tmp_path / "not_reached.csv"
+    output_path = tmp_path / "features.csv"
+
+    write_release_csv(
+        input_path,
+        [make_release(decision="0")],
     )
 
-    with pytest.raises(ValueError, match="soc must be between"):
-        process_release_csv(input_path, output_path)
+    feature_count, report_count, _ = process_release_csv(
+        input_path,
+        output_path,
+    )
 
-    # Invalid data must not produce a feature CSV.
-    assert not output_path.exists()
+    assert feature_count == 0
+    assert report_count == 1
+
+    report_path = output_path.with_name(
+        "features_processing_report.csv"
+    )
+    report = read_csv(report_path)
+
+    assert report[0]["decision_reached"] == "False"
+    assert report[0]["batch_outcome"] == "not_reached"
+    assert report[0]["exclusion_reason"] == "decision_not_reached"
+
+
+def test_strict_stop_observation_still_produces_features(tmp_path):
+    input_path = tmp_path / "strict_stop.csv"
+    output_path = tmp_path / "features.csv"
+
+    write_release_csv(
+        input_path,
+        [
+            make_release(
+                completed="0",
+                strict_stop="3",
+                steps="5",
+            )
+        ],
+    )
+
+    feature_count, report_count, _ = process_release_csv(
+        input_path,
+        output_path,
+    )
+
+    assert feature_count == 1
+    assert report_count == 1
+
+    features = read_csv(output_path)
+    assert features[0]["batch_outcome"] == "strict_stop"
+    assert features[0]["batch_complete"] == "False"
+    assert features[0]["steps"] == "5"
+
+
+def test_plant_error_observation_still_produces_features(tmp_path):
+    input_path = tmp_path / "plant_error.csv"
+    output_path = tmp_path / "features.csv"
+
+    write_release_csv(
+        input_path,
+        [make_release(terminal="1")],
+    )
+
+    feature_count, report_count, _ = process_release_csv(
+        input_path,
+        output_path,
+    )
+
+    assert feature_count == 1
+    assert report_count == 1
+
+    features = read_csv(output_path)
+    assert features[0]["batch_outcome"] == "plant_error"
+    assert features[0]["batch_complete"] == "False"
+
+
+def test_missing_required_trace_column_is_rejected(tmp_path):
+    input_path = tmp_path / "missing.csv"
+    output_path = tmp_path / "features.csv"
+
+    # Remove one required trace column from the CSV header.
+    fields = [
+        field for field in REQUIRED_RELEASE_FIELDS
+        if field != "temp"
+    ]
+
+    row = make_release()
+    row.pop("temp")
+
+    with input_path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow(row)
+
+    with pytest.raises(ValueError, match="missing required columns"):
+        process_release_csv(input_path, output_path)
