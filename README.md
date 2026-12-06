@@ -336,101 +336,75 @@ The final runtime observation contract remains subject to joint review.
 
 ## 7. Current implementation progress
 
-This section distinguishes completed host-side work from planned or
-unverified integration.
+This section distinguishes completed host-side Python work from planned or unverified integration. Status below reflects the Person B Python workstream as of **6 December 2026**.
 
 ### Completed and tested --- Person B Python work
 
-  -----------------------------------------------------------------------
-  Component                           Current status
-  ----------------------------------- -----------------------------------
-  Initial JEV v0.8 Python pipeline    Implemented
+| Component | Current status |
+|---|---|
+| v0.8 trace parser and schema support | Implemented and tested for legacy and v0.8.3 schemas |
+| Input validation and feature extraction | Implemented and unit-tested |
+| Guardian-call eligibility filter | Implemented; distinguishes a Guardian call from plant execution |
+| v0.8 feature-processing pipeline | Implemented; existing feature behaviour retained for usable partial releases |
+| v0.9 causal history buffer | Implemented; bounded history, stream identity, chronological ordering and late-backfill protection |
+| v0.9 history-aware processing pipeline | Implemented; snapshots use the current decision cutoff and only eligible completed prior releases enter history |
+| v0.9 motor-loss interface | Implemented and unit-tested; signed mechanical/DC power, non-negative synthetic losses and parameter provenance |
+| v0.9 deterministic torque-split optimiser | Implemented as a bounded beta grid search with motor torque, speed and optional mechanical-power checks |
+| Independent optimiser verification | Implemented; analytical and separate equation-based dense-grid reference cases |
+| Host benchmark | Implemented; reports grid-size execution-time measurements on the development host |
 
-  Input validation                    Implemented and unit-tested
+### Current optimiser scope
 
-  Initial feature extraction          Implemented and unit-tested
+The Python optimiser divides one signed total wheel-torque demand, `D`, using a front share, `beta`:
 
-  Feature-processing script           Implemented for the earlier
-                                      reference workflow
+- Front wheel torque: `W_f = beta Ã— D`
+- Rear wheel torque: `W_r = (1 - beta) Ã— D`
 
-  v0.8 trace parser                   Implemented
+It evaluates `N + 1` candidates for `N` grid intervals and selects the feasible candidate with the lowest combined motor/inverter DC-terminal power plus auxiliary load. The initial implementation is limited to straight-line operation, non-negative forward motor speeds, and the same demand sign on both axles. Gear efficiency is included in wheel-to-shaft torque conversion; separately reported gear-loss diagnostics must not be added a second time.
 
-  v0.8.3 trace schema support         Implemented and tested for 40/71
-                                      and 44/73 schemas
+**Important limitations:** the current Python objective does not yet include battery internal-resistance losses or the nonlinear battery feasibility calculation. It does not enforce tyre/yaw constraints, implement Guardian policy, or perform final actuator allocation. Its `VALID` status means feasible against the motor limits supplied to this Python component, not fully feasible for the vehicle. The C allocator and Guardian retain final authority.
 
-  Real fixture parsing                All 38 supplied release/step trace
-                                      files across 19 scenario runs
-                                      parsed without reported issues or
-                                      malformed rows
-
-  Decision-point filter               Implemented and unit-tested
-
-  Observation eligibility vs batch    Validated against all 19 release
-  outcome classification              scenario files
-  -----------------------------------------------------------------------
-
-The decision-point filter separates two questions:
-
-1.  **Observation eligibility:** did the release reach a decision point,
-    and are the four approved inputs advisory-usable?
-2.  **Batch outcome:** did the associated plant operation complete, stop
-    strictly, encounter a plant error, or remain incomplete?
-
-A usable observation can be associated with an interrupted batch. Such
-an observation may be suitable for current-observation feature
-extraction, while its incomplete batch must not be treated as a
-complete-batch energy result.
-
-### Decision-point filter validation summary
-
-The filter was run across the two supplied campaigns:
-
-  Metric                  `v082_qnx`   `v083_host`   Combined
-  --------------------- ------------ ------------- ----------
-  Scenario files                   6            13         19
-  Release records                417           932      1,349
-  Usable observations            416           931      1,347
-  Completed batches              415           928      1,343
-  Incomplete batches               1             1          2
-  Plant errors                     1             2          3
-  Strict stops                     0             1          1
-
-These are classification counts from the supplied regression traces.
-They are not energy-performance results or proof of vehicle-level
-correctness.
+The initial motor-loss coefficients and benchmark parameters are **synthetic**. They are not measured, calibrated, or approved vehicle parameters. The Python interface still requires coordination with Person A's C model and the shared parameter contract.
 
 ### Automated test evidence
 
-At the latest recorded run: - New decision-point filter tests: **11
-passed**. - Filter + input-validation + feature-extraction tests: **35
-passed**. - The full project test suite was subsequently reported by the
-developer as okay.
+Latest combined host-side regression run on **6 December 2026**:
 
-Run the suite again before relying on this result after further code
-changes. A previously observed Windows-specific issue in an external
-handover test involved the Unix `cksum` utility being unavailable on
-Windows; do not alter the supplied handover package merely to suppress
-that environment limitation.
+| Test group | Passed |
+|---|---:|
+| v0.8 regression tests | 76 |
+| v0.9 causal-history and processing tests | 28 |
+| v0.9 motor-loss tests | 30 |
+| v0.9 torque-split optimiser tests | 20 |
+| v0.9 independent optimiser verification tests | 6 |
+| **Combined** | **160 / 160** |
+
+The independent verification cases cover symmetric and asymmetric motors, front-only and rear-only optima, a motor-limit-constrained grid boundary, and regenerative operation. Reference powers are calculated directly from the equations rather than through the optimiser's private evaluation helpers.
+
+### Host benchmark evidence
+
+A benchmark run used Python 3.14.6 on Windows 11, one warm-up, three measured repetitions, synthetic coefficients, and a fixed operating point (`D = 300 Nm`; both motor speeds `= 100 rad/s`). Median host times were:
+
+| Grid intervals | Candidates | Median host time |
+|---:|---:|---:|
+| 100 | 101 | 1.476 ms |
+| 1,000 | 1,001 | 24.953 ms |
+| 10,000 | 10,001 | 217.028 ms |
+| 100,000 | 100,001 | 1,466.624 ms |
+
+The search has `O(N)` candidate-evaluation time and `O(1)` candidate-storage memory. These measurements are illustrative host results only. They are **not QNX target timings, worst-case execution-time evidence, or a hard real-time guarantee**.
 
 ### Planned / not yet demonstrated
 
-The following are planned development items, not completed capabilities:
+- Signed battery chemical-energy accounting and associated motoring/regen tests.
+- Integration of nonlinear battery feasibility, current/power limits and internal-resistance effects into the energy evaluation, aligned with Person A's C implementation.
+- Jointly reviewed C/Python motor-loss parameters, torque conventions and total-demand/`beta` interface.
+- Versioned observation/advisory DTO and software-in-the-loop (SIL) integration.
+- Predictive optimisation and an AI-assisted approach, evaluated against the deterministic baseline.
+- QNX-target integration, timing evidence and fault-handling regression.
+- Matched-performance energy validation. No verified energy-saving percentage is claimed at this stage.
 
--   Integration of the decision-point filter into the end-to-end
-    feature-processing pipeline.
--   Agreed and reviewed motor/inverter loss model.
--   Instantaneous energy optimiser.
--   Deterministic predictive optimiser.
--   AI-assisted predictive optimiser and benchmark.
--   Versioned observation/advisory interface and SIL integration.
--   Asynchronous QNX integration.
--   Integrated fault and timing regression.
--   Matched-performance energy validation and measured energy-saving
-    claims.
-
-No verified energy-saving percentage is claimed at this stage.
-
-------------------------------------------------------------------------
+All Python tests above are host-side software tests. They do not establish QNX target verification, physical vehicle validity, real-time guarantees, or functional safety.
 
 ## 8. Development roadmap
 
@@ -460,89 +434,78 @@ planned milestones; completion requires implementation and evidence.
   -----------------------------------------------------------------------
 
 ### Immediate next steps --- Person B
-
-1.  Integrate the decision-point filter into the feature-processing
-    pipeline.
-2.  Define and test how eligible decision observations are transformed
-    into features.
-3.  Specify causal history handling and release continuity rules before
-    using history as model input.
-4.  Agree the energy/loss model interface and parameter contract with
-    Person A.
-5.  Implement and evaluate the instantaneous optimiser after the loss
-    model is available.
-6.  Develop predictive and AI-assisted approaches only after a
-    deterministic baseline exists.
-
-------------------------------------------------------------------------
+1. Implement signed battery energy accounting and motoring/regen energy tests.
+2. Align the Python energy objective with Person A's nonlinear battery-feasibility and motor-loss implementation; avoid double-counting gear or conversion losses.
+3. Agree the total wheel-torque demand, `beta`, wheel/shaft torque and parameter conventions with Person A before cross-language integration.
+4. Define and test the versioned observation/advisory contract, then connect it through software-in-the-loop (SIL).
+5. Develop predictive and AI-assisted approaches only after the deterministic baseline and its constraints are independently verified.
+6. Measure timing on the intended QNX target; do not infer target real-time behaviour from Windows host benchmarks.
 
 ## 9. Repository structure
 
-The repository contains both current work and historical/reference
-material. The following is a high-level guide; exact contents may
-evolve.
+The repository contains current work and historical/reference material. The following is a high-level guide; exact contents may evolve.
 
-``` text
+```text
 .
-├── common/                 # Shared project definitions and interfaces
-├── docs/                   # Project documentation and design references
-├── data/                   # Local/reference datasets and fixtures
-├── results/                # Generated analysis outputs
-├── runtime/                # Runtime references and supplied handover material
-├── scripts/
-│   └── jev_v08/             # Python JEV v0.8 trace and feature pipeline
-├── src/                    # C/QNX source code
-├── tests/
-│   └── jev_v08/             # Python JEV automated tests
-├── build.cmd               # Existing build helper
-└── README.md               # Main project overview
+â”œâ”€â”€ common/                 # Shared project definitions and interfaces
+â”œâ”€â”€ docs/                   # Project documentation and design references
+â”œâ”€â”€ data/                   # Local/reference datasets and fixtures
+â”œâ”€â”€ results/                # Generated analysis outputs
+â”œâ”€â”€ runtime/                # Runtime references and supplied handover material
+â”œâ”€â”€ scripts/
+â”‚   â”œâ”€â”€ jev_v08/             # v0.8 trace parsing, validation and feature pipeline
+â”‚   â””â”€â”€ jev_v09/             # v0.9 causal history, motor loss and optimiser
+â”œâ”€â”€ src/                    # C/QNX source code
+â”œâ”€â”€ tests/
+â”‚   â”œâ”€â”€ jev_v08/             # v0.8 regression tests
+â”‚   â””â”€â”€ jev_v09/             # v0.9 history, loss, optimiser and verification tests
+â”œâ”€â”€ build.cmd               # Existing build helper
+â””â”€â”€ README.md               # Main project overview
 ```
 
-Important Python files include:
+Important v0.9 Python files include:
 
-``` text
-scripts/jev_v08/
-├── input_validation.py
-├── feature_extraction.py
-├── process_jev_features.py
-├── parse_v08_traces.py
-└── decision_point_filter.py
+```text
+scripts/jev_v09/
+â”œâ”€â”€ causal_history.py
+â”œâ”€â”€ process_jev_features.py
+â”œâ”€â”€ motor_loss.py
+â”œâ”€â”€ torque_split_optimizer.py
+â””â”€â”€ benchmark_torque_split_optimizer.py
+
+tests/jev_v09/
+â”œâ”€â”€ test_causal_history.py
+â”œâ”€â”€ test_process_jev_features.py
+â”œâ”€â”€ test_motor_loss.py
+â”œâ”€â”€ test_torque_split_optimizer.py
+â””â”€â”€ test_optimizer_verification.py
 ```
 
-The `data/`, `runtime/`, and `results/` folders may contain local
-reference data, supplied fixtures, or generated outputs. Do not stage
-them indiscriminately. Check `.gitignore` and the team's data-sharing
-policy before adding any dataset or generated file to Git.
-
-------------------------------------------------------------------------
+The `data/`, `runtime/`, and `results/` folders may contain local reference data, supplied fixtures, or generated outputs. Do not stage them indiscriminately. Check `.gitignore` and the team's data-sharing policy before adding any dataset or generated file to Git.
 
 ## 10. Running the Python tests
 
 Run commands from the repository root in PowerShell.
 
-### Run all tests
+### Run all JEV v0.8 and v0.9 tests
 
-``` powershell
-python -m pytest -v
+```powershell
+python -m pytest tests/jev_v08/ tests/jev_v09/ -v
 ```
 
-### Run JEV v0.8 tests
+### Run the v0.9 optimiser verification tests
 
-``` powershell
-python -m pytest tests/jev_v08 -v
+```powershell
+python -m pytest tests/jev_v09/test_optimizer_verification.py -v
 ```
 
-### Run the decision-point filter tests
+### Run the host-side optimiser benchmark
 
-``` powershell
-python -m pytest tests/jev_v08/test_decision_point_filter.py -v
+```powershell
+python -m scripts.jev_v09.benchmark_torque_split_optimizer --repeats 5
 ```
 
-The Python tests are host-side software tests. They do not establish QNX
-target verification, real-time performance, physical vehicle validity,
-or functional safety.
-
-------------------------------------------------------------------------
+The benchmark reports host execution-time measurements for several beta-grid sizes. It is not a QNX target benchmark or worst-case execution-time test. The Python tests are host-side software tests and do not establish QNX target verification, real-time performance, physical vehicle validity, or functional safety.
 
 ## 11. Git workflow and collaboration
 
