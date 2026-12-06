@@ -1,4 +1,4 @@
-"""Parameterised motor/inverter loss model for the v0.9 JEV advisor.
+﻿"""Parameterised motor/inverter loss model for the v0.9 JEV advisor.
 
 This module models only the combined motor-plus-inverter conversion loss at
 its DC boundary. Gear losses, battery internal losses, and auxiliary loads are
@@ -58,7 +58,13 @@ class MotorLossParameters:
             value = getattr(self, field_name)
             if isinstance(value, bool) or not isinstance(value, Real):
                 raise TypeError(f"{field_name} must be a real number")
-            if not math.isfinite(float(value)):
+            try:
+                finite_value = float(value)
+            except OverflowError as exc:
+                raise ValueError(
+                    f"{field_name} must be finite and representable as a float"
+                ) from exc
+            if not math.isfinite(finite_value):
                 raise ValueError(f"{field_name} must be finite")
             if value < 0:
                 raise ValueError(f"{field_name} must be non-negative")
@@ -71,7 +77,13 @@ class MotorLossParameters:
 
 @dataclass(frozen=True, slots=True)
 class MotorLossEvaluation:
-    """Signed power result at the motor/inverter DC boundary."""
+    """Signed power result at the motor/inverter DC boundary.
+
+    ``operation`` describes the mechanical operating direction from the sign
+    of ``mechanical_power_w``; it does not describe the sign of DC-bus power.
+    At low-speed regeneration, conversion losses can exceed recovered
+    mechanical power, so ``dc_power_w`` can still be positive.
+    """
 
     mechanical_power_w: float
     loss_power_w: float
@@ -104,7 +116,12 @@ class MotorLossModel:
     def _finite_real(value: object, field_name: str) -> float:
         if isinstance(value, bool) or not isinstance(value, Real):
             raise TypeError(f"{field_name} must be a real number")
-        converted = float(value)
+        try:
+            converted = float(value)
+        except OverflowError as exc:
+            raise ValueError(
+                f"{field_name} must be finite and representable as a float"
+            ) from exc
         if not math.isfinite(converted):
             raise ValueError(f"{field_name} must be finite")
         return converted

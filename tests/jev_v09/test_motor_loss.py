@@ -1,4 +1,4 @@
-"""Tests for the v0.9 parameterised motor/inverter loss interface."""
+﻿"""Tests for the v0.9 parameterised motor/inverter loss interface."""
 
 from dataclasses import FrozenInstanceError
 
@@ -142,6 +142,11 @@ def test_boolean_coefficient_is_rejected():
         make_parameters(a_w_per_nm2=True)
 
 
+def test_extremely_large_parameter_is_rejected_cleanly():
+    with pytest.raises(ValueError, match="representable as a float"):
+        make_parameters(a_w_per_nm2=10**10000)
+
+
 @pytest.mark.parametrize("field", ["parameter_set_id", "provenance"])
 def test_parameter_provenance_fields_must_be_nonempty(field):
     with pytest.raises(ValueError, match="non-empty"):
@@ -174,6 +179,12 @@ def test_boolean_operating_inputs_are_rejected(field):
 
     with pytest.raises(TypeError, match="real number"):
         model.evaluate(**inputs)
+
+
+def test_extremely_large_operating_input_is_rejected_cleanly():
+    model = MotorLossModel(make_parameters())
+    with pytest.raises(ValueError, match="representable as a float"):
+        model.evaluate(torque_nm=10**10000, angular_speed_rad_s=1.0)
 
 
 def test_model_requires_parameter_contract_object():
