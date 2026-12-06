@@ -347,24 +347,33 @@ This section distinguishes completed host-side Python work from planned or unver
 | Guardian-call eligibility filter | Implemented; distinguishes a Guardian call from plant execution |
 | v0.8 feature-processing pipeline | Implemented; existing feature behaviour retained for usable partial releases |
 | v0.9 causal history buffer | Implemented; bounded history, stream identity, chronological ordering and late-backfill protection |
-| v0.9 history-aware processing pipeline | Implemented; snapshots use the current decision cutoff and only eligible completed prior releases enter history |
+| v0.9 history-aware processing pipeline | Implemented; only eligible completed prior releases enter causal history |
 | v0.9 motor-loss interface | Implemented and unit-tested; signed mechanical/DC power, non-negative synthetic losses and parameter provenance |
-| v0.9 deterministic torque-split optimiser | Implemented as a bounded beta grid search with motor torque, speed and optional mechanical-power checks |
-| Independent optimiser verification | Implemented; analytical and separate equation-based dense-grid reference cases |
+| v0.9 deterministic torque-split optimiser | Implemented as a bounded beta-grid search with motor torque, speed and optional mechanical-power checks |
+| Independent optimiser verification | Implemented with analytical and separate equation-based reference cases |
+| Provisional v0.9 battery model | Implemented; Thevenin-style voltage/current/power feasibility with explicit limits and rejection reasons |
+| Battery-aware torque-split optimisation | Implemented; filters battery-infeasible grid candidates and minimises signed battery chemical power among feasible candidates |
+| Signed battery energy accumulator | Implemented; distinguishes discharge, recovered energy, net chemical energy and resistive-loss energy; caller commits only completed plant steps |
 | Host benchmark | Implemented; reports grid-size execution-time measurements on the development host |
 
-### Current optimiser scope
+### Current optimiser and battery-model scope
 
 The Python optimiser divides one signed total wheel-torque demand, `D`, using a front share, `beta`:
 
-- Front wheel torque: `W_f = beta Ã— D`
-- Rear wheel torque: `W_r = (1 - beta) Ã— D`
+- Front wheel torque: `W_f = beta * D`
+- Rear wheel torque: `W_r = (1 - beta) * D`
 
-It evaluates `N + 1` candidates for `N` grid intervals and selects the feasible candidate with the lowest combined motor/inverter DC-terminal power plus auxiliary load. The initial implementation is limited to straight-line operation, non-negative forward motor speeds, and the same demand sign on both axles. Gear efficiency is included in wheel-to-shaft torque conversion; separately reported gear-loss diagnostics must not be added a second time.
+It evaluates `N + 1` candidates for `N` grid intervals. Without a configured battery model, it minimises combined motor/inverter DC-terminal power plus auxiliary load. With a configured battery model, it evaluates that aggregate terminal-power demand at the supplied fixed SOC and battery temperature, rejects candidates outside the configured battery power/current feasibility limits, and minimises signed battery chemical power over the remaining grid candidates. Positive chemical power represents discharge; negative chemical power represents recovered energy.
 
-**Important limitations:** the current Python objective does not yet include battery internal-resistance losses or the nonlinear battery feasibility calculation. It does not enforce tyre/yaw constraints, implement Guardian policy, or perform final actuator allocation. Its `VALID` status means feasible against the motor limits supplied to this Python component, not fully feasible for the vehicle. The C allocator and Guardian retain final authority.
+At fixed SOC and temperature, the Thevenin model maps feasible terminal power monotonically to chemical power. Therefore, the battery-aware objective is a more physically meaningful energy boundary, while battery constraints determine which grid candidates remain feasible; the objective transformation alone does not reverse their ranking. The grid search has `O(N)` candidate-evaluation time and `O(1)` candidate-storage memory.
 
-The initial motor-loss coefficients and benchmark parameters are **synthetic**. They are not measured, calibrated, or approved vehicle parameters. The Python interface still requires coordination with Person A's C model and the shared parameter contract.
+**Important limitations:** this is a finite-grid advisory calculation, not a continuous proof of optimality. `INFEASIBLE` means no tested grid candidate passed the configured constraints. The present operating scope is straight-line motion with non-negative forward motor speeds and the same demand sign on both axles. Reverse operation, steering/yaw, tyre constraints, individual-wheel torque vectoring, Guardian policy and final actuator allocation are outside this Python implementation. A `VALID` result means feasible against the motor and optional battery limits supplied to this component, not fully feasible for the vehicle. The C allocator and Guardian retain final authority.
+
+The battery model is a **provisional synthetic Thevenin equivalent**. Its OCV-versus-SOC relation is piecewise linear and its temperature-dependent resistance relation is provisional; these parameters are not calibrated cell or pack data. SOC and temperature are fixed inputs during each optimisation call: the model does not yet evolve SOC or battery temperature over time, and the stored nominal capacity is not yet used for SOC integration. Python/C parameter alignment and the nonlinear feasibility contract still require joint review with Person A.
+
+The signed energy accumulator keeps terminal and chemical energy boundaries separate. It records elapsed time and energy only when its caller commits a successfully completed plant integration step; rejected, skipped or uncommitted steps must not be counted. Gear-loss diagnostics are not added a second time because drivetrain efficiency is already included in the wheel-to-shaft torque conversion.
+
+The initial motor-loss coefficients, battery parameters and optimiser fixtures are **synthetic**. They are not measured, calibrated or approved vehicle parameters. No verified vehicle energy-saving percentage is claimed.
 
 ### Automated test evidence
 
@@ -377,13 +386,15 @@ Latest combined host-side regression run on **6 December 2026**:
 | v0.9 motor-loss tests | 30 |
 | v0.9 torque-split optimiser tests | 20 |
 | v0.9 independent optimiser verification tests | 6 |
-| **Combined** | **160 / 160** |
+| v0.9 battery-model and energy-accounting tests | 37 |
+| v0.9 battery-aware optimiser integration tests | 12 |
+| **Combined** | **209 / 209** |
 
-The independent verification cases cover symmetric and asymmetric motors, front-only and rear-only optima, a motor-limit-constrained grid boundary, and regenerative operation. Reference powers are calculated directly from the equations rather than through the optimiser's private evaluation helpers.
+These are host-side unit and integration tests. They do not establish QNX target verification, physical vehicle validity, real-time guarantees or functional safety.
 
 ### Host benchmark evidence
 
-A benchmark run used Python 3.14.6 on Windows 11, one warm-up, three measured repetitions, synthetic coefficients, and a fixed operating point (`D = 300 Nm`; both motor speeds `= 100 rad/s`). Median host times were:
+The previously recorded motor-only optimiser benchmark used Python 3.14.6 on Windows 11, one warm-up, three measured repetitions, synthetic coefficients and a fixed operating point (`D = 300 Nm`; both motor speeds `= 100 rad/s`). Median host times were:
 
 | Grid intervals | Candidates | Median host time |
 |---:|---:|---:|
@@ -392,19 +403,17 @@ A benchmark run used Python 3.14.6 on Windows 11, one warm-up, three measured re
 | 10,000 | 10,001 | 217.028 ms |
 | 100,000 | 100,001 | 1,466.624 ms |
 
-The search has `O(N)` candidate-evaluation time and `O(1)` candidate-storage memory. These measurements are illustrative host results only. They are **not QNX target timings, worst-case execution-time evidence, or a hard real-time guarantee**.
+These are illustrative motor-only host measurements. The battery-aware path has not yet been separately benchmarked. None of these figures are QNX target timings, worst-case execution-time evidence or a hard real-time guarantee.
 
 ### Planned / not yet demonstrated
 
-- Signed battery chemical-energy accounting and associated motoring/regen tests.
-- Integration of nonlinear battery feasibility, current/power limits and internal-resistance effects into the energy evaluation, aligned with Person A's C implementation.
-- Jointly reviewed C/Python motor-loss parameters, torque conventions and total-demand/`beta` interface.
+- Separate performance benchmarking of the battery-aware optimiser and larger-grid/runtime trade-offs.
+- Joint review and alignment of Python/C motor-loss parameters, battery feasibility, torque conventions and the total-demand/`beta` interface.
+- Dynamic SOC and battery thermal-state evolution, if required by the agreed plant and energy model.
 - Versioned observation/advisory DTO and software-in-the-loop (SIL) integration.
-- Predictive optimisation and an AI-assisted approach, evaluated against the deterministic baseline.
+- Predictive optimisation and an AI-assisted approach, evaluated against deterministic baselines.
 - QNX-target integration, timing evidence and fault-handling regression.
 - Matched-performance energy validation. No verified energy-saving percentage is claimed at this stage.
-
-All Python tests above are host-side software tests. They do not establish QNX target verification, physical vehicle validity, real-time guarantees, or functional safety.
 
 ## 8. Development roadmap
 
@@ -434,9 +443,9 @@ planned milestones; completion requires implementation and evidence.
   -----------------------------------------------------------------------
 
 ### Immediate next steps --- Person B
-1. Implement signed battery energy accounting and motoring/regen energy tests.
-2. Align the Python energy objective with Person A's nonlinear battery-feasibility and motor-loss implementation; avoid double-counting gear or conversion losses.
-3. Agree the total wheel-torque demand, `beta`, wheel/shaft torque and parameter conventions with Person A before cross-language integration.
+1. Benchmark the battery-aware path separately and assess grid resolution against computational cost.
+2. Align the Python battery and motor-loss models with Person A's C implementation, including parameter provenance and feasibility semantics.
+3. Agree the total wheel-torque demand, `beta`, wheel/shaft torque and parameter conventions before cross-language integration.
 4. Define and test the versioned observation/advisory contract, then connect it through software-in-the-loop (SIL).
 5. Develop predictive and AI-assisted approaches only after the deterministic baseline and its constraints are independently verified.
 6. Measure timing on the intended QNX target; do not infer target real-time behaviour from Windows host benchmarks.
@@ -454,11 +463,11 @@ The repository contains current work and historical/reference material. The foll
 â”œâ”€â”€ runtime/                # Runtime references and supplied handover material
 â”œâ”€â”€ scripts/
 â”‚   â”œâ”€â”€ jev_v08/             # v0.8 trace parsing, validation and feature pipeline
-â”‚   â””â”€â”€ jev_v09/             # v0.9 causal history, motor loss and optimiser
+â”‚   â””â”€â”€ jev_v09/             # v0.9 causal history, losses, battery and optimiser
 â”œâ”€â”€ src/                    # C/QNX source code
 â”œâ”€â”€ tests/
 â”‚   â”œâ”€â”€ jev_v08/             # v0.8 regression tests
-â”‚   â””â”€â”€ jev_v09/             # v0.9 history, loss, optimiser and verification tests
+â”‚   â””â”€â”€ jev_v09/             # v0.9 history, loss, battery and optimiser tests
 â”œâ”€â”€ build.cmd               # Existing build helper
 â””â”€â”€ README.md               # Main project overview
 ```
@@ -470,6 +479,7 @@ scripts/jev_v09/
 â”œâ”€â”€ causal_history.py
 â”œâ”€â”€ process_jev_features.py
 â”œâ”€â”€ motor_loss.py
+â”œâ”€â”€ battery_model.py
 â”œâ”€â”€ torque_split_optimizer.py
 â””â”€â”€ benchmark_torque_split_optimizer.py
 
@@ -477,11 +487,13 @@ tests/jev_v09/
 â”œâ”€â”€ test_causal_history.py
 â”œâ”€â”€ test_process_jev_features.py
 â”œâ”€â”€ test_motor_loss.py
+â”œâ”€â”€ test_battery_model.py
 â”œâ”€â”€ test_torque_split_optimizer.py
-â””â”€â”€ test_optimizer_verification.py
+â”œâ”€â”€ test_optimizer_verification.py
+â””â”€â”€ test_battery_aware_optimizer.py
 ```
 
-The `data/`, `runtime/`, and `results/` folders may contain local reference data, supplied fixtures, or generated outputs. Do not stage them indiscriminately. Check `.gitignore` and the team's data-sharing policy before adding any dataset or generated file to Git.
+The `data/`, `runtime/` and `results/` folders may contain local reference data, supplied fixtures or generated outputs. Do not stage them indiscriminately. Check `.gitignore` and the team's data-sharing policy before adding any dataset or generated file to Git.
 
 ## 10. Running the Python tests
 
@@ -491,6 +503,12 @@ Run commands from the repository root in PowerShell.
 
 ```powershell
 python -m pytest tests/jev_v08/ tests/jev_v09/ -v
+```
+
+### Run the battery model and battery-aware optimiser tests
+
+```powershell
+python -m pytest tests/jev_v09/test_battery_model.py tests/jev_v09/test_battery_aware_optimizer.py -v
 ```
 
 ### Run the v0.9 optimiser verification tests
@@ -505,7 +523,7 @@ python -m pytest tests/jev_v09/test_optimizer_verification.py -v
 python -m scripts.jev_v09.benchmark_torque_split_optimizer --repeats 5
 ```
 
-The benchmark reports host execution-time measurements for several beta-grid sizes. It is not a QNX target benchmark or worst-case execution-time test. The Python tests are host-side software tests and do not establish QNX target verification, real-time performance, physical vehicle validity, or functional safety.
+The benchmark reports host execution-time measurements for several beta-grid sizes. It is not a QNX target benchmark or worst-case execution-time test. The Python tests are host-side software tests and do not establish QNX target verification, real-time performance, physical vehicle validity or functional safety.
 
 ## 11. Git workflow and collaboration
 

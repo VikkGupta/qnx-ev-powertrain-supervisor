@@ -1,4 +1,4 @@
-﻿"""Deterministic bounded-grid front/rear torque-split optimiser for v0.9.
+"""Deterministic bounded-grid front/rear torque-split optimiser for v0.9.
 
 Scope of this first implementation:
 - straight-line operation with non-negative (forward) motor speeds;
@@ -22,7 +22,10 @@ from enum import Enum
 import math
 from numbers import Real
 
+from .battery_model import BatteryFeasibilityStatus, BatteryModel
 from .motor_loss import MotorLossModel
+
+# BATTERY_AWARE_INTEGRATION_V1: optional battery feasibility and chemical-power objective.
 
 
 MAX_GRID_INTERVALS = 100_000
@@ -126,6 +129,10 @@ class TorqueSplitCandidate:
     rear_gear_loss_w: float
     auxiliary_power_w: float
     dc_terminal_power_w: float
+    battery_current_a: float | None = None
+    battery_terminal_voltage_v: float | None = None
+    battery_chemical_power_w: float | None = None
+    battery_resistive_loss_w: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,7 +150,7 @@ class TorqueSplitOptimizationResult:
 
 
 class TorqueSplitOptimizer:
-    """Minimise instantaneous DC-terminal power over a bounded beta grid.
+    """Minimise terminal or battery chemical power over a bounded beta grid.
 
     For signed total wheel torque demand D:
         W_front = beta * D
@@ -163,6 +170,7 @@ class TorqueSplitOptimizer:
         rear_limits: MotorOperatingLimits,
         drivetrain: DrivetrainParameters | None = None,
         grid_intervals: int = 1000,
+        battery_model: BatteryModel | None = None,
     ) -> None:
         if not isinstance(front_motor, MotorLossModel):
             raise TypeError("front_motor must be a MotorLossModel")
@@ -176,6 +184,8 @@ class TorqueSplitOptimizer:
             drivetrain = DrivetrainParameters()
         if not isinstance(drivetrain, DrivetrainParameters):
             raise TypeError("drivetrain must be DrivetrainParameters")
+        if battery_model is not None and not isinstance(battery_model, BatteryModel):
+            raise TypeError("battery_model must be BatteryModel or None")
         if isinstance(grid_intervals, bool) or not isinstance(grid_intervals, int):
             raise TypeError("grid_intervals must be an integer")
         if not 1 <= grid_intervals <= MAX_GRID_INTERVALS:
@@ -187,6 +197,7 @@ class TorqueSplitOptimizer:
         self.rear_limits = rear_limits
         self.drivetrain = drivetrain
         self.grid_intervals = grid_intervals
+        self.battery_model = battery_model
 
     @staticmethod
     def _shaft_torque(wheel_torque_nm: float, gear_ratio: float, efficiency: float) -> float:
@@ -241,14 +252,19 @@ class TorqueSplitOptimizer:
         front_motor_speed_rad_s: float,
         rear_motor_speed_rad_s: float,
         auxiliary_power_w: float = 0.0,
+        *,
+        battery_soc: float | None = None,
+        battery_temperature_c: float | None = None,
     ) -> TorqueSplitOptimizationResult:
-        """Search beta in [0, 1] and return the lowest-power feasible candidate.
+        """Search beta and return the lowest-objective feasible candidate.
 
-        The objective is the sum of front and rear motor/inverter DC powers
-        plus auxiliary load. Gear loss is already reflected in the shaft torque
-        conversion and is reported separately for diagnostics; adding it again
-        would double-count it. Battery internal resistance/loss and nonlinear
-        battery feasibility are not yet included in this B1.2 stage.
+        Without a configured BatteryModel, the objective is combined motor/
+        inverter DC-terminal power plus auxiliary load. With a BatteryModel,
+        the combined terminal demand is checked against battery power/current
+        feasibility and the objective becomes battery chemical power, including
+        internal resistive loss. Gear loss is already reflected in signed shaft
+        torque conversion; diagnostic gear-loss fields must not be added again.
+        This remains advisory and does not replace C/Guardian authority.
         """
         demand = _finite_float(total_wheel_torque_demand_nm, "total_wheel_torque_demand_nm")
         front_speed = _finite_float(front_motor_speed_rad_s, "front_motor_speed_rad_s")
@@ -259,12 +275,38 @@ class TorqueSplitOptimizer:
         if auxiliary < 0.0:
             raise ValueError("auxiliary_power_w must be non-negative")
 
+        battery_soc_value: float | None = None
+        battery_temperature_value: float | None = None
+        if self.battery_model is None:
+            if battery_soc is not None or battery_temperature_c is not None:
+                raise ValueError("battery SOC/temperature supplied without a configured BatteryModel")
+        else:
+            if battery_soc is None or battery_temperature_c is None:
+                raise ValueError(
+                    "battery_soc and battery_temperature_c are required when battery_model is configured"
+                )
+            battery_soc_value = _finite_float(battery_soc, "battery_soc")
+            battery_temperature_value = _finite_float(
+                battery_temperature_c, "battery_temperature_c"
+            )
+            if not 0.0 <= battery_soc_value <= 1.0:
+                raise ValueError("battery_soc must be between 0 and 1")
+
         drivetrain = self.drivetrain
         # Keep only the current best candidate: O(1) candidate-storage memory.
         best: TorqueSplitCandidate | None = None
-        best_power: float | None = None
-        minimum_power: float | None = None
+        best_objective: float | None = None
         feasible_count = 0
+        objective_name = (
+            "battery_chemical_power_w"
+            if self.battery_model is not None
+            else "dc_terminal_power_w"
+        )
+        feasibility_scope = (
+            "provided_motor_and_battery_limits_only"
+            if self.battery_model is not None
+            else "provided_motor_limits_only"
+        )
         rejection_reasons: set[str] = set()
         candidate_count = self.grid_intervals + 1
 
@@ -326,6 +368,33 @@ class TorqueSplitOptimizer:
                 + rear_evaluation.dc_power_w
                 + auxiliary
             )
+
+            battery_evaluation = None
+            if self.battery_model is not None:
+                battery_evaluation = self.battery_model.evaluate(
+                    terminal_power_demand_w=dc_terminal_power,
+                    soc=battery_soc_value,
+                    temperature_c=battery_temperature_value,
+                )
+                if battery_evaluation.status is not BatteryFeasibilityStatus.VALID:
+                    rejection_reasons.update(
+                        f"battery_{reason}"
+                        for reason in battery_evaluation.rejection_reasons
+                    )
+                    continue
+                if (
+                    battery_evaluation.current_a is None
+                    or battery_evaluation.terminal_voltage_v is None
+                    or battery_evaluation.chemical_power_w is None
+                    or battery_evaluation.resistive_loss_w is None
+                ):
+                    raise ArithmeticError(
+                        "valid battery evaluation must contain all electrical result values"
+                    )
+                objective_value = battery_evaluation.chemical_power_w
+            else:
+                objective_value = dc_terminal_power
+
             candidate = TorqueSplitCandidate(
                 beta=beta,
                 front_wheel_torque_nm=front_wheel_torque,
@@ -342,26 +411,40 @@ class TorqueSplitOptimizer:
                 rear_gear_loss_w=rear_gear_loss,
                 auxiliary_power_w=auxiliary,
                 dc_terminal_power_w=dc_terminal_power,
+                battery_current_a=(
+                    battery_evaluation.current_a if battery_evaluation is not None else None
+                ),
+                battery_terminal_voltage_v=(
+                    battery_evaluation.terminal_voltage_v
+                    if battery_evaluation is not None else None
+                ),
+                battery_chemical_power_w=(
+                    battery_evaluation.chemical_power_w
+                    if battery_evaluation is not None else None
+                ),
+                battery_resistive_loss_w=(
+                    battery_evaluation.resistive_loss_w
+                    if battery_evaluation is not None else None
+                ),
             )
             feasible_count += 1
 
-            # Track the minimum while retaining a deterministic balanced tie-break.
+            # Minimise chemical battery power when battery-aware; otherwise DC-terminal power.
+            # A balanced beta is the deterministic tie-break within numerical tolerance.
             tie_key = (abs(candidate.beta - 0.5), candidate.beta)
-            if minimum_power is None or dc_terminal_power < minimum_power:
-                minimum_power = dc_terminal_power
-                if best is None or not math.isclose(
-                    best_power, minimum_power, rel_tol=1e-12, abs_tol=1e-9
-                ):
-                    best = candidate
-                    best_power = dc_terminal_power
-                elif tie_key < (abs(best.beta - 0.5), best.beta):
-                    best = candidate
-                    best_power = dc_terminal_power
+            if best_objective is None:
+                best = candidate
+                best_objective = objective_value
+            elif objective_value < best_objective and not math.isclose(
+                objective_value, best_objective, rel_tol=1e-12, abs_tol=1e-9
+            ):
+                best = candidate
+                best_objective = objective_value
             elif math.isclose(
-                dc_terminal_power, minimum_power, rel_tol=1e-12, abs_tol=1e-9
+                objective_value, best_objective, rel_tol=1e-12, abs_tol=1e-9
             ) and (best is None or tie_key < (abs(best.beta - 0.5), best.beta)):
                 best = candidate
-                best_power = dc_terminal_power
+                best_objective = objective_value
 
         if feasible_count == 0:
             return TorqueSplitOptimizationResult(
@@ -371,6 +454,8 @@ class TorqueSplitOptimizer:
                 feasible_candidate_count=0,
                 grid_intervals=self.grid_intervals,
                 rejection_reasons=tuple(sorted(rejection_reasons)),
+                objective_name=objective_name,
+                feasibility_scope=feasibility_scope,
             )
 
         return TorqueSplitOptimizationResult(
@@ -380,4 +465,6 @@ class TorqueSplitOptimizer:
             feasible_candidate_count=feasible_count,
             grid_intervals=self.grid_intervals,
             rejection_reasons=tuple(sorted(rejection_reasons)),
+            objective_name=objective_name,
+            feasibility_scope=feasibility_scope,
         )
