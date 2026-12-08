@@ -354,6 +354,7 @@ This section distinguishes completed host-side Python work from planned or unver
 | Provisional v0.9 battery model | Implemented; Thevenin-style voltage/current/power feasibility with explicit limits and rejection reasons |
 | Battery-aware torque-split optimisation | Implemented; filters battery-infeasible grid candidates and minimises signed battery chemical power among feasible candidates |
 | Signed battery energy accumulator | Implemented; distinguishes discharge, recovered energy, net chemical energy and resistive-loss energy; caller commits only completed plant steps |
+| B1.5 optimizer-mode comparison | Implemented; four controlled synthetic scenarios compare motor-only and battery-aware modes |
 | Host benchmark | Implemented; reports grid-size execution-time measurements on the development host |
 
 ### Current optimiser and battery-model scope
@@ -377,7 +378,7 @@ The initial motor-loss coefficients, battery parameters and optimiser fixtures a
 
 ### Automated test evidence
 
-Latest combined host-side regression run on **6 December 2026**:
+Latest combined host-side regression run on **8 December 2026**:
 
 | Test group | Passed |
 |---|---:|
@@ -388,10 +389,25 @@ Latest combined host-side regression run on **6 December 2026**:
 | v0.9 independent optimiser verification tests | 6 |
 | v0.9 battery-model and energy-accounting tests | 37 |
 | v0.9 battery-aware optimiser integration tests | 12 |
-| **Combined** | **209 / 209** |
+| v0.9 optimizer-mode comparison tests | 5 |
+| **Combined** | **214 / 214** |
 
 These are host-side unit and integration tests. They do not establish QNX target verification, physical vehicle validity, real-time guarantees or functional safety.
 
+### B1.5 motor-only vs battery-aware comparison
+
+A repeatable comparison experiment is available in `scripts/jev_v09/compare_optimizer_modes.py`, with automated checks in `tests/jev_v09/test_optimizer_mode_comparison.py`. Each pair of optimizer runs uses the same wheel-torque demand, front/rear motor speeds, auxiliary load, synthetic motor-loss coefficients, drivetrain settings and beta-grid resolution. The battery-aware run additionally uses the scenario's configured battery power limits at fixed SOC `0.5` and temperature `25 C`. The experiment uses 100 grid intervals (101 candidates).
+
+All coefficients and limits below are **synthetic test parameters**, not calibrated or approved vehicle data. The results are controlled software experiments, not measured vehicle performance or an energy-saving claim.
+
+| Scenario | Motor-only beta / terminal kW | Battery-aware beta / terminal kW | Battery-aware chemical kW | Battery-aware feasible candidates |
+|---|---:|---:|---:|---:|
+| Unrestricted propulsion | `0.250 / 4.990` | `0.250 / 4.990` | `4.991` | `101 / 101` |
+| Unrestricted regeneration | `0.250 / -3.186` | `0.250 / -3.186` | `-3.186` | `101 / 101` |
+| Limited discharge | `0.250 / 4.990` | `0.250 / 4.990` | `4.991` | `72 / 101` |
+| Limited charging | `0.250 / -3.186` | `0.640 / -3.148` | `-3.147` | `37 / 101` |
+
+The unrestricted scenarios retain the same selected split because all grid candidates remain battery-feasible. In the limited-discharge scenario, 29 candidates are rejected but the motor-only optimum remains feasible. In the limited-charging regeneration scenario, the motor-only optimum is excluded by the configured battery charge-power limit, so the battery-aware optimizer selects a different feasible split. This demonstrates that battery constraints can change the selected torque split; it does not imply that battery-aware mode must always produce a different result.
 ### Host benchmark evidence
 
 The previously recorded motor-only optimiser benchmark used Python 3.14.6 on Windows 11, one warm-up, three measured repetitions, synthetic coefficients and a fixed operating point (`D = 300 Nm`; both motor speeds `= 100 rad/s`). Median host times were:
@@ -525,6 +541,12 @@ python -m scripts.jev_v09.benchmark_torque_split_optimizer --repeats 5
 
 The benchmark reports host execution-time measurements for several beta-grid sizes. It is not a QNX target benchmark or worst-case execution-time test. The Python tests are host-side software tests and do not establish QNX target verification, real-time performance, physical vehicle validity or functional safety.
 
+### Run the B1.5 optimizer-mode comparison
+
+```powershell
+python -m scripts.jev_v09.compare_optimizer_modes
+python -m pytest tests/jev_v09/test_optimizer_mode_comparison.py -v
+```
 ## 11. Git workflow and collaboration
 
 Person B's Python/JEV changes should remain on:
