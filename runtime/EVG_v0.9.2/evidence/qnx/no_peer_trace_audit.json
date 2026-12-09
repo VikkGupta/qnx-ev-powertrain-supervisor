@@ -1,0 +1,20 @@
+{
+  "summary": {
+    "batches": 400,
+    "steps": 4000,
+    "advised_steps": 0,
+    "expired_steps": 0,
+    "fallback_batches": 400,
+    "unique_advice": 0,
+    "net_wh": 33.193615130980305,
+    "wheel_work_j": 91887.29893502766,
+    "max_speed_delta_mps": 0.0,
+    "max_position_delta_m": 0.0,
+    "wheel_work_delta_j": 0.0,
+    "fixed_wh": 33.193615130980305,
+    "equivalent_performance": true,
+    "synthetic_reduction_pct": 0.0
+  },
+  "failures": [],
+  "scope": "Batch-level audit; not per-invocation independent trace or hard RT"
+}

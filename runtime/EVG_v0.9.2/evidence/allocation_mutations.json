@@ -1,0 +1,66 @@
+[
+  {
+    "mutant": "ignore_reversal",
+    "expected_failure": "reverse first zero",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  },
+  {
+    "mutant": "ignore_rise",
+    "expected_failure": "startup slew cap",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  },
+  {
+    "mutant": "bad_fallback",
+    "expected_failure": "fallback absent",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  },
+  {
+    "mutant": "ignore_front_tire",
+    "expected_failure": "low friction cap",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  },
+  {
+    "mutant": "ignore_total_authority",
+    "expected_failure": "final rejects demand excess",
+    "exit": 0,
+    "killed": false,
+    "expected_masked": true,
+    "accepted": true
+  },
+  {
+    "mutant": "ignore_both_total_checks",
+    "expected_failure": "final rejects demand excess",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  },
+  {
+    "mutant": "ignore_battery_envelope",
+    "expected_failure": "joint battery propulsion",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  },
+  {
+    "mutant": "remove_rounding_recovery",
+    "expected_failure": "edge root regression",
+    "exit": 1,
+    "killed": true,
+    "expected_masked": false,
+    "accepted": true
+  }
+]

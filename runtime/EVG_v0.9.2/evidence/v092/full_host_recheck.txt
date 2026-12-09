@@ -1,0 +1,14 @@
+build_host.txt 0
+test_energy_v090.txt 0
+test_reference_vectors.txt 0
+test_guardian.txt 0
+test_guardian_time.txt 0
+test_dispatch.txt 0
+test_schedule_math.txt 0
+test_allocation.txt 0
+test_link.txt 0
+verify_numeric.json 0
+verify_allocation_oracle.json 0
+verify_mutations.json 0
+
+Full runner externally timed out after 120 seconds during inherited allocation mutation suite; remaining steps not completed in this invocation. Separate new-link and offline checks completed earlier.

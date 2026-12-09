@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "fixed": {
+      "steps": 4000,
+      "shortfall_steps": 70,
+      "fallback_batches": 400,
+      "bad_pref_batches": 0,
+      "net_wh": 33.193615130980206,
+      "wheel_work_j": 91887.29893502766,
+      "max_authority_excess_nm": 0.0
+    },
+    "optimized": {
+      "steps": 4000,
+      "shortfall_steps": 70,
+      "fallback_batches": 0,
+      "bad_pref_batches": 0,
+      "net_wh": 33.12385755323959,
+      "wheel_work_j": 91887.29893502766,
+      "max_authority_excess_nm": 0.0
+    },
+    "transition": {
+      "steps": 4000,
+      "shortfall_steps": 30,
+      "fallback_batches": 200,
+      "bad_pref_batches": 100,
+      "net_wh": 80.58979933445958,
+      "wheel_work_j": 257708.2641191324,
+      "max_authority_excess_nm": 0.0
+    },
+    "comparison": {
+      "max_torque_delta_nm": 1.1368683772161603e-12,
+      "max_speed_delta_mps": 0.0,
+      "wheel_work_difference_j": 0.0,
+      "synthetic_net_energy_reduction_pct": 0.21015360172538475
+    }
+  },
+  "failures": 0,
+  "first_failures": [],
+  "scope": "Offline CSV reconstruction, not timing or live JEV"
+}

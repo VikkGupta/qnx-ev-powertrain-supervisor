@@ -1,0 +1,14 @@
+{
+  "summary": {
+    "batches": 400,
+    "steps": 4000,
+    "advised_steps": 540,
+    "expired_steps": 0,
+    "fallback_batches": 346,
+    "unique_advice": 10,
+    "net_wh": 33.18240788814826,
+    "wheel_work_j": 91887.29893502766
+  },
+  "failures": [],
+  "scope": "Batch-level audit; not per-invocation independent trace or hard RT"
+}

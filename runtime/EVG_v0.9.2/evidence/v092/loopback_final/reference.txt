@@ -1,0 +1,84 @@
+Scheduler: SCHED_OTHER, priority: 0
+CLOCK_MONOTONIC reported resolution: 1 ns
+Elapsed-time counter: host CLOCK_MONOTONIC fallback | frequency: 1000000000 cycles/s
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Allocation scenario: live; UDP advisory, independent of control authority
+JEV peer 127.0.0.1:52926 session=5123109041557108168
+Starting 400 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_OTHER; no high-resolution timer permission requested.
+Run mode: DIAGNOSTIC (continue after late releases; skip stale slots, no catch-up).
+No file I/O in control loop; optional bounded batch trace exported after run.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.9.2 ===
+Requested duration          : 4 s
+Run mode                    : DIAGNOSTIC (continue, skip stale slots)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 400 / 400
+Completed OS cycles         : 400
+Release observations        : 400
+Completed plant substeps    : 4000
+Simulated model time        : 4.000 s
+Wall-clock elapsed          : 4.004153 s
+Achieved plant-batch rate   : 99.896 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 400
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 4114.221 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  legacy cap age semantics   : local receipt timestamp only; live split checked separately using source and receipt age
+  guardian decisions         : 400
+  no legacy cap advice       : 400
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : deterministic allocator; optional live split advisory; no legacy cap receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 1000000000 cycles/s
+  valid batch timing samples: 400 / 400
+  invalid batch timing obs. : 0
+  batch mean / max          : 25.161 / 168.079 us
+  batch p99 / p99.9         : 105.122 / 168.079 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 24.054 / 166.917 us
+  batch p99 / p99.9         : 95.291 / 166.917 us
+  elapsed-minus-CPU mean/max: 1.108 / 121.870 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 399
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : 10.115 us
+  min / max signed jitter   : -1522.595 / 3190.931 us
+  max absolute jitter       : 3190.931 us
+  abs jitter p99 / p99.9    : 1031.834 / 3190.931 us
+  abs jitter histogram      : <=100us=376, 100-500us=15, 0.5-1ms=4, 1-2ms=3, 2-5ms=1, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 120.781 / 4114.221 us
+  p99 / p99.9               : 923.338 / 4114.221 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 17.143909 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.799641
+  battery temperature      : 25.001874 degC
+============================================
+Allocation summary: mode=3 fallback_batches=4 invalid_preference_batches=0 shortfall_steps=70 reduced_substeps=0 max_shortfall_nm=900 max_authority_excess_nm=0
+Energy steps=4000 net_Wh=33.1238621385 discharge_Wh=44.3998510669 recovered_Wh=11.2759889284 terminal_Wh=32.8894230286 motor_loss_Wh=4.11005574679 gear_loss_Wh=1.58845091101 battery_loss_Wh=0.234439109885 wheel_Wh=25.5242497042 aux_Wh=1.66666666667
+JEV summary: sent=80 send_failed=0 received=80 accepted=80 rejected=0 rx_errors=0 budget_hits=0 valid_batches=396 expired_steps=0
+DIAGNOSTIC WINDOW COMPLETED: 400 batches executed, 0 release slots skipped; no catch-up bursts.
+TIMING ACCEPTANCE PASSED: no release misses, overruns or invalid timing samples observed.

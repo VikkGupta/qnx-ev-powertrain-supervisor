@@ -1,0 +1,20 @@
+{
+  "summary": {
+    "batches": 399,
+    "steps": 3990,
+    "advised_steps": 3920,
+    "expired_steps": 0,
+    "fallback_batches": 7,
+    "unique_advice": 79,
+    "net_wh": 32.4105751077262,
+    "wheel_work_j": 89553.14888977459,
+    "equivalent_performance": false,
+    "comparison_reason": "incomplete or different schedules"
+  },
+  "failures": [
+    [
+      "incomplete runtime"
+    ]
+  ],
+  "scope": "Batch-level audit; not per-invocation independent trace or hard RT"
+}

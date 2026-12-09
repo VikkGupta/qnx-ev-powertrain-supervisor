@@ -1,0 +1,22 @@
+{
+  "summary": {
+    "batches": 400,
+    "steps": 4000,
+    "advised_steps": 3960,
+    "expired_steps": 0,
+    "fallback_batches": 4,
+    "unique_advice": 80,
+    "net_wh": 33.12386213852636,
+    "wheel_work_j": 91887.29893502766,
+    "max_speed_delta_mps": 0.0,
+    "max_position_delta_m": 0.0,
+    "wheel_work_delta_j": 0.0,
+    "fixed_wh": 33.193615130980305,
+    "equivalent_performance": true,
+    "synthetic_reduction_pct": 0.21013978796434393,
+    "optimizer_ms_mean": 2.876097475,
+    "optimizer_ms_max": 4.566983
+  },
+  "failures": [],
+  "scope": "Batch-level audit; not per-invocation independent trace or hard RT"
+}

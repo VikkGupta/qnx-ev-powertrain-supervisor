@@ -1,0 +1,54 @@
+{
+  "cases": 1600,
+  "seed": 9101,
+  "feasible": 904,
+  "oracle_infeasible": 696,
+  "full": 93,
+  "partial": 811,
+  "max_abs_total_error_nm": 1.8417715924924778,
+  "max_abs_preference_deviation_error": 3.526165519573965e-07,
+  "final_check_failures": 0,
+  "failures": 1,
+  "first_failures": [
+    {
+      "i": 926,
+      "reason": "total objective mismatch",
+      "status": 0,
+      "expected": [
+        1686.9379637486318,
+        0.009979543603202188
+      ],
+      "actual": [
+        -1.615922932383898,
+        -180.0,
+        -1685.0961921561393,
+        0.0088974738904667,
+        -138670.00394169474
+      ],
+      "d": -1757.6883484914006,
+      "mu": 1.2597206091714406,
+      "beta": 0,
+      "prior": [
+        -98.42016930911662,
+        -168.0270209380899
+      ],
+      "state": [
+        31.028697128891547,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.3507475013939981,
+        -20.96656450285637
+      ],
+      "pd": 250000.0,
+      "pc": 140000.0,
+      "gear": [
+        9.0,
+        9.0
+      ]
+    }
+  ],
+  "scope": "Independent Decimal q interval oracle; randomized nominal/custom motor ratios and pack power limits, not exhaustive"
+}

@@ -1,0 +1,545 @@
+
+C:\QNX\EVG_v0.9.2>ssh -o MACs=hmac-sha2-512 qnxuser@192.168.12.128 "mkdir -p /data/home/qnxuser/EVG_v0.9.2/bin && ls -ld /data/home/qnxuser/EVG_v0.9.2/bin"
+(qnxuser@192.168.12.128) Password:
+drwxr-xr-x  2 qnxuser qnxuser 4096 2026-12-09 15:41 /data/home/qnxuser/EVG_v0.9.2/bin
+
+C:\QNX\EVG_v0.9.2>scp -o MACs=hmac-sha2-512 build\qnx\test_energy_v090 build\qnx\test_reference_vectors build\qnx\test_guardian build\qnx\test_guardian_time build\qnx\test_dispatch build\qnx\test_schedule_math build\qnx\test_allocation build\qnx\test_link build\qnx\evg_energy_compare build\qnx\evg_allocation_compare build\qnx\evg_qnx_rt_app qnxuser@192.168.12.128:/data/home/qnxuser/EVG_v0.9.2/bin/
+(qnxuser@192.168.12.128) Password:
+test_energy_v090                                                                                                          100%   52KB   7.3MB/s   00:00
+test_reference_vectors                                                                                                    100%   64KB   5.7MB/s   00:00
+test_guardian                                                                                                             100%   52KB   5.1MB/s   00:00
+test_guardian_time                                                                                                        100%   48KB   5.9MB/s   00:00
+test_dispatch                                                                                                             100%   48KB   6.7MB/s   00:00
+test_schedule_math                                                                                                        100%   48KB   6.7MB/s   00:00
+test_allocation                                                                                                           100%   56KB   6.9MB/s   00:00
+test_link                                                                                                                 100%   52KB  10.2MB/s   00:00
+evg_energy_compare                                                                                                        100%   48KB   7.8MB/s   00:00
+evg_allocation_compare                                                                                                    100%   52KB   7.3MB/s   00:00
+evg_qnx_rt_app                                                                                                            100%   74KB  14.5MB/s   00:00
+
+C:\QNX\EVG_v0.9.2>scp -o MACs=hmac-sha2-512 scripts\target_verify.sh qnxuser@192.168.12.128:/data/home/qnxuser/EVG_v0.9.2/
+(qnxuser@192.168.12.128) Password:
+target_verify.sh                                                                                                          100% 1447   471.0KB/s   00:00
+
+C:\QNX\EVG_v0.9.2>ssh -o MACs=hmac-sha2-512 qnxuser@192.168.12.128
+(qnxuser@192.168.12.128) Password:
+$ cd /data/home/qnxuser/EVG_v0.9.2
+$
+$ chmod +x bin/*
+$
+$ df -k .
+/dev/hd0t179               64132     31960     32172      50%  /data/
+$
+$ sh target_verify.sh target_v092_components_run1
+PASS motor mixed terms
+PASS negative coefficients
+PASS nonfinite torque
+PASS zero rotating
+PASS negative speed rejected
+PASS battery cold
+PASS battery valid
+PASS battery reject above limit
+PASS battery exact discharge limit
+PASS battery exact charge limit
+PASS SOC min
+PASS SOC discharge half
+PASS SOC charge half
+PASS SOC max
+PASS thermal 50
+PASS thermal 55
+PASS thermal 60
+PASS quadratic propulsion
+PASS quadratic regen
+PASS disconnected feasible bands
+PASS vertex only
+PASS constant feasible
+PASS fixed load infeasible
+PASS linear limit
+PASS linear regen
+PASS invalid polynomial
+PASS init
+PASS 1000 committed steps
+PASS chemical power integration
+PASS whole power chain
+PASS unsupported cornering atomic
+PASS fixed load at thermal inhibit atomic
+PASS actual discharge limiter
+PASS actual charge limiter
+PASS invalid input atomic
+35/35 assertions passed
+test_energy_v090 EXIT=0
+Reference assertions: 145/145 passed
+test_reference_vectors EXIT=0
+EVG guardian: 39 PASS, 0 FAIL
+test_guardian EXIT=0
+EVG guardian timebase: 18 PASS, 0 FAIL
+test_guardian_time EXIT=0
+PASS AUTH-valid-signs
+PASS AUTH-ttl-minus1
+PASS AUTH-ttl-equality
+PASS AUTH-ttl-plus1
+PASS AUTH-advice-strict-zero
+PASS AUTH-deadline-minus1
+PASS AUTH-deadline-equality
+PASS AUTH-deadline-plus1
+PASS AUTH-strict-stop
+PASS AUTH-combined-strict
+PASS AUTH-combined-diag
+PASS AUTH-future-receipt
+PASS AUTH-clock-before-wake
+PASS AUTH-clock-regression
+PASS AUTH-clock-failure
+PASS AUTH-no-advice
+PASS AUTH-mandatory-inhibit
+PASS AUTH-late-inhibit
+PASS AUTH-invalid-candidate
+PASS AUTH-nonfinite-candidate
+PASS AUTH-overflow-safe
+PASS AUTH-null-time
+PASS AUTH-zero-period
+EVG dispatch: 23 PASS, 0 FAIL
+test_dispatch EXIT=0
+EVG schedule arithmetic: 62 PASS, 0 FAIL
+test_schedule_math EXIT=0
+PASS initialize
+PASS wheel conversion full
+PASS pure allocation
+PASS fallback absent
+PASS invalid beta fallback
+PASS out of range fallback
+PASS infeasible advice fallback
+PASS endpoint zero front
+PASS endpoint zero rear
+PASS invalid demand
+PASS invalid history
+PASS invalid friction
+PASS startup slew cap
+PASS coordinated transfer
+PASS falling demand
+PASS reverse first zero
+PASS regen wheel conversion
+PASS zero demand
+PASS huge demand bounded
+PASS asymmetric physical cap
+PASS high speed power cap
+PASS low friction cap
+PASS mandatory SOC inhibit
+PASS hot fixed load infeasible
+PASS joint battery propulsion
+PASS final physically feasible
+PASS joint battery regen
+PASS fixed load infeasible
+PASS regen supplies fixed load
+PASS disconnected split left
+PASS disconnected split right
+PASS edge root regression
+PASS final rejects authority cap
+PASS final rejects demand excess
+PASS final rejects sign
+PASS final rejects slew
+PASS final only reduces physical demand
+PASS guardian coordinated and history unchanged
+PASS guardian replay rejection
+PASS guardian late zero
+PASS demo schedule constant transfer demand
+41/41 allocation assertions passed
+test_allocation EXIT=0
+PASS observation golden bytes
+PASS advisory golden bytes
+PASS length short
+PASS length long
+PASS version
+PASS hash
+PASS reserved
+PASS status
+PASS NaN
+PASS out of range
+PASS unsent source rejected
+PASS record source
+PASS duplicate observation rejected
+PASS future observation rejected
+PASS stale source rejected
+PASS foreign session
+PASS unknown source
+PASS valid
+PASS selected
+PASS duplicate no refresh
+PASS reordered
+PASS source equality
+PASS source plus one
+PASS gate equality retains authority
+PASS gate expired zero
+PASS gate preserves strict stop
+PASS gate invalid clock zero
+PASS future receipt
+PASS changed demand
+PASS expired fallback
+PASS explicit infeasible replaces lease
+PASS new seq clock regression
+PASS ring overwrite
+PASS evicted source
+PASS new source
+PASS old source even newer seq
+PASS bad quality not recorded
+PASS nonfinite observation not encoded
+Link: 38/38 passed
+test_link EXIT=0
+OFFLINE synthetic in-process allocation; no live JEV, no scheduler timing. Parameter SHA df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Paired committed steps 4000/4000; fixed 33.193615131 Wh; optimized 33.1238575532 Wh; maximum speed delta 0 m/s; torque delta 1.13686837722e-12 Nm; wheel work difference 0 J; shortfall steps 70/70
+Transition steps 4000; fallback batches 200; invalid preference batches 100; post-startup torque error 2.27373675443e-13 Nm
+allocation_compare EXIT=0
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Allocation scenario: fixed; in-process baseline; NO live JEV
+Starting 400 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file I/O in control loop; optional bounded batch trace exported after run.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.9.2 ===
+Requested duration          : 4 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 400 / 400
+Completed OS cycles         : 400
+Release observations        : 400
+Completed plant substeps    : 4000
+Simulated model time        : 4.000 s
+Wall-clock elapsed          : 4.001551 s
+Achieved plant-batch rate   : 99.961 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 400
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 2678.446 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  legacy cap age semantics   : local receipt timestamp only; live split checked separately using source and receipt age
+  guardian decisions         : 400
+  no legacy cap advice       : 400
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : deterministic allocator; optional live split advisory; no legacy cap receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 400 / 400
+  invalid batch timing obs. : 0
+  batch mean / max          : 55.064 / 427.897 us
+  batch p99 / p99.9         : 141.283 / 427.897 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 51.632 / 421.199 us
+  batch p99 / p99.9         : 132.639 / 421.199 us
+  elapsed-minus-CPU mean/max: 3.432 / 54.036 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 399
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : -0.014 us
+  min / max signed jitter   : -1308.989 / 1323.933 us
+  max absolute jitter       : 1323.933 us
+  abs jitter p99 / p99.9    : 1029.135 / 1323.933 us
+  abs jitter histogram      : <=100us=128, 100-500us=238, 0.5-1ms=29, 1-2ms=4, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1437.032 / 2678.446 us
+  p99 / p99.9               : 2126.725 / 2678.446 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 17.143909 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.799640
+  battery temperature      : 25.001879 degC
+============================================
+Allocation summary: mode=0 fallback_batches=400 invalid_preference_batches=0 shortfall_steps=70 reduced_substeps=0 max_shortfall_nm=900 max_authority_excess_nm=0
+Energy steps=4000 net_Wh=33.193615131 discharge_Wh=44.4592962278 recovered_Wh=11.2656810968 terminal_Wh=32.9586455772 motor_loss_Wh=4.17927829537 gear_loss_Wh=1.58845091101 battery_loss_Wh=0.234969553751 wheel_Wh=25.5242497042 aux_Wh=1.66666666667
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+strict_fixed EXIT=0
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Allocation scenario: optimized; in-process baseline; NO live JEV
+Starting 400 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file I/O in control loop; optional bounded batch trace exported after run.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.9.2 ===
+Requested duration          : 4 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 400 / 400
+Completed OS cycles         : 400
+Release observations        : 400
+Completed plant substeps    : 4000
+Simulated model time        : 4.000 s
+Wall-clock elapsed          : 4.000926 s
+Achieved plant-batch rate   : 99.977 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 400
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 2514.241 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  legacy cap age semantics   : local receipt timestamp only; live split checked separately using source and receipt age
+  guardian decisions         : 400
+  no legacy cap advice       : 400
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : deterministic allocator; optional live split advisory; no legacy cap receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 400 / 400
+  invalid batch timing obs. : 0
+  batch mean / max          : 53.757 / 178.278 us
+  batch p99 / p99.9         : 99.245 / 178.278 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 50.230 / 167.695 us
+  batch p99 / p99.9         : 83.983 / 167.695 us
+  elapsed-minus-CPU mean/max: 3.527 / 55.476 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 399
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : -1.039 us
+  min / max signed jitter   : -1320.863 / 1212.641 us
+  max absolute jitter       : 1320.863 us
+  abs jitter p99 / p99.9    : 842.002 / 1320.863 us
+  abs jitter histogram      : <=100us=102, 100-500us=278, 0.5-1ms=17, 1-2ms=2, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1051.937 / 2514.241 us
+  p99 / p99.9               : 1606.419 / 2514.241 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 17.143909 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.799641
+  battery temperature      : 25.001874 degC
+============================================
+Allocation summary: mode=1 fallback_batches=0 invalid_preference_batches=0 shortfall_steps=70 reduced_substeps=0 max_shortfall_nm=900 max_authority_excess_nm=0
+Energy steps=4000 net_Wh=33.1238575532 discharge_Wh=44.3998473252 recovered_Wh=11.2759897719 terminal_Wh=32.8894184755 motor_loss_Wh=4.11005119365 gear_loss_Wh=1.58845091101 battery_loss_Wh=0.234439077737 wheel_Wh=25.5242497042 aux_Wh=1.66666666667
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+strict_optimized EXIT=0
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Allocation scenario: transition; in-process baseline; NO live JEV
+Starting 400 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file I/O in control loop; optional bounded batch trace exported after run.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.9.2 ===
+Requested duration          : 4 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 400 / 400
+Completed OS cycles         : 400
+Release observations        : 400
+Completed plant substeps    : 4000
+Simulated model time        : 4.000 s
+Wall-clock elapsed          : 4.001043 s
+Achieved plant-batch rate   : 99.974 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 400
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 2292.367 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  legacy cap age semantics   : local receipt timestamp only; live split checked separately using source and receipt age
+  guardian decisions         : 400
+  no legacy cap advice       : 400
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : deterministic allocator; optional live split advisory; no legacy cap receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 400 / 400
+  invalid batch timing obs. : 0
+  batch mean / max          : 53.625 / 177.676 us
+  batch p99 / p99.9         : 118.501 / 177.676 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 50.301 / 134.966 us
+  batch p99 / p99.9         : 114.648 / 134.966 us
+  elapsed-minus-CPU mean/max: 3.325 / 42.710 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 399
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : -0.190 us
+  min / max signed jitter   : -1121.023 / 1076.891 us
+  max absolute jitter       : 1121.023 us
+  abs jitter p99 / p99.9    : 1016.348 / 1121.023 us
+  abs jitter histogram      : <=100us=112, 100-500us=267, 0.5-1ms=16, 1-2ms=4, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1108.836 / 2292.367 us
+  p99 / p99.9               : 1915.650 / 2292.367 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 21.386012 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.799126
+  battery temperature      : 25.002801 degC
+============================================
+Allocation summary: mode=2 fallback_batches=200 invalid_preference_batches=100 shortfall_steps=30 reduced_substeps=0 max_shortfall_nm=850.8 max_authority_excess_nm=0
+Energy steps=4000 net_Wh=80.5897993345 discharge_Wh=80.5897993345 recovered_Wh=0 terminal_Wh=80.2395531531 motor_loss_Wh=4.77326904113 gear_loss_Wh=2.21398852336 battery_loss_Wh=0.350246181319 wheel_Wh=71.585628922 aux_Wh=1.66666666667
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+strict_transition EXIT=0
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Allocation scenario: transition; in-process baseline; NO live JEV
+Starting 800 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: DIAGNOSTIC (continue after late releases; skip stale slots, no catch-up).
+No file I/O in control loop; optional bounded batch trace exported after run.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.9.2 ===
+Requested duration          : 8 s
+Run mode                    : DIAGNOSTIC (continue, skip stale slots)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 800 / 800
+Completed OS cycles         : 800
+Release observations        : 800
+Completed plant substeps    : 8000
+Simulated model time        : 8.000 s
+Wall-clock elapsed          : 8.000780 s
+Achieved plant-batch rate   : 99.990 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 800
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 1624.237 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  legacy cap age semantics   : local receipt timestamp only; live split checked separately using source and receipt age
+  guardian decisions         : 800
+  no legacy cap advice       : 800
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : deterministic allocator; optional live split advisory; no legacy cap receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 800 / 800
+  invalid batch timing obs. : 0
+  batch mean / max          : 52.133 / 134.753 us
+  batch p99 / p99.9         : 93.025 / 134.753 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 48.970 / 130.631 us
+  batch p99 / p99.9         : 89.319 / 130.631 us
+  elapsed-minus-CPU mean/max: 3.163 / 43.296 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 799
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : -0.042 us
+  min / max signed jitter   : -796.878 / 977.572 us
+  max absolute jitter       : 977.572 us
+  abs jitter p99 / p99.9    : 561.364 / 977.572 us
+  abs jitter histogram      : <=100us=200, 100-500us=579, 0.5-1ms=20, 1-2ms=0, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 773.483 / 1624.237 us
+  p99 / p99.9               : 1225.218 / 1624.237 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 27.615601 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.797945
+  battery temperature      : 25.007884 degC
+============================================
+Allocation summary: mode=2 fallback_batches=400 invalid_preference_batches=200 shortfall_steps=30 reduced_substeps=0 max_shortfall_nm=850.8 max_authority_excess_nm=0
+Energy steps=8000 net_Wh=189.505276542 discharge_Wh=189.505276542 recovered_Wh=0 terminal_Wh=188.519023672 motor_loss_Wh=11.6814064175 gear_loss_Wh=5.20512851764 battery_loss_Wh=0.98625286962 wheel_Wh=168.299155404 aux_Wh=3.33333333333
+DIAGNOSTIC WINDOW COMPLETED: 800 batches executed, 0 release slots skipped; no catch-up bursts.
+TIMING ACCEPTANCE PASSED: no release misses, overruns or invalid timing samples observed.
+diagnostic_transition EXIT=0
+case,exit
+test_energy_v090,0
+test_reference_vectors,0
+test_guardian,0
+test_guardian_time,0
+test_dispatch,0
+test_schedule_math,0
+test_allocation,0
+test_link,0
+allocation_compare,0
+strict_fixed,0
+strict_optimized,0
+strict_transition,0
+diagnostic_transition,0
+Evidence directory: target_v092_components_run1
+$
+$ echo COMPONENT_CAMPAIGN_EXIT=$?
+COMPONENT_CAMPAIGN_EXIT=0
+$ exit
+Connection to 192.168.12.128 closed.
+
+C:\QNX\EVG_v0.9.2>

@@ -1,0 +1,37 @@
+{
+  "baseline_commit": "43e5d9f250dda2c644db0c315bdef5f82ccbcc1e",
+  "byte_identical_inherited_source_config_reference_files": 26,
+  "identical": [
+    "common/evg_battery.h",
+    "common/evg_dispatch.h",
+    "common/evg_energy.h",
+    "common/evg_guardian.h",
+    "common/evg_guardian_time.h",
+    "common/evg_model_config.h",
+    "common/evg_motor_loss.h",
+    "common/evg_plant.h",
+    "common/evg_power_limit.h",
+    "common/evg_schedule.h",
+    "config/model.json",
+    "reference/tests/jev_v09/test_analytical_reference_vectors.py",
+    "reference/verification/jev_v09/README.md",
+    "reference/verification/jev_v09/analytical_reference_vectors_v1.json",
+    "reference/verification/jev_v09/analytical_reference_vectors_v1.json.sha256",
+    "src/evg_battery.c",
+    "src/evg_energy.c",
+    "src/evg_guardian.c",
+    "src/evg_motor_loss.c",
+    "src/evg_power_limit.c",
+    "tests/test_dispatch.c",
+    "tests/test_energy_v090.c",
+    "tests/test_guardian.c",
+    "tests/test_guardian_time.c",
+    "tests/test_reference_vectors.c",
+    "tests/test_schedule_math.c"
+  ],
+  "changed": [
+    "src/evg_plant.c"
+  ],
+  "plant_change": "parameter enum moved verbatim into shared header; physical expressions unchanged",
+  "config_sha256": "df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449"
+}
