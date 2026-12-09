@@ -1,0 +1,2 @@
+# v0.9.1 QNX nominal target verification — 2026-12-09
+Original candidate unchanged. Target campaign supplied by Vikunt Gupta, `target_v091_run1.zip`, extracted into `target_v091_run1/`. All 12 status.csv cases exit 0; 363 component assertions, 20,000 scheduled plant steps, no reported deadline misses or authority excess. Re-executed original offline trace checker: 12,000 steps, zero discrepancies, synthetic energy reduction 0.2101536% at equivalent wheel work/speed. See `trace_audit.json` inside campaign. No live JEV, full integrated fault campaign or hard real-time claim.

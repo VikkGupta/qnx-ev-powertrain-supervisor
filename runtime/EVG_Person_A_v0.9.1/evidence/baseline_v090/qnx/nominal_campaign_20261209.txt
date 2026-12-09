@@ -1,0 +1,425 @@
+./bin/evg_qnx_rt_app --duration-sec 5 --scheduler rr --mode strict
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Driver request (pre-guardian): front torque=50.0 Nm, rear torque=75.0 Nm, steering=0.0000 rad, mu=0.95, grade=0.0000 rad
+Starting 500 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file/CSV logging or pidin monitoring is performed by this process.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.7.1 ===
+Requested duration          : 5 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 500 / 500
+Completed OS cycles         : 500
+Release observations        : 500
+Completed plant substeps    : 5000
+Simulated model time        : 5.000 s
+Wall-clock elapsed          : 5.000990 s
+Achieved plant-batch rate   : 99.980 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 500
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 5972.978 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  advisory age semantics     : local receipt timestamp only; remote clock cannot be compared
+  guardian decisions         : 500
+  no-advice fallbacks        : 500
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : fixed driver input; no external advisory receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 500 / 500
+  invalid batch timing obs. : 0
+  batch mean / max          : 35.861 / 1577.478 us
+  batch p99 / p99.9         : 143.922 / 1577.478 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 32.200 / 1568.573 us
+  batch p99 / p99.9         : 134.717 / 1568.573 us
+  elapsed-minus-CPU mean/max: 3.661 / 70.714 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 499
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : -1.010 us
+  min / max signed jitter   : -1609.091 / 3719.231 us
+  max absolute jitter       : 3719.231 us
+  abs jitter p99 / p99.9    : 1445.254 / 3719.231 us
+  abs jitter histogram      : <=100us=120, 100-500us=317, 0.5-1ms=47, 1-2ms=14, 2-5ms=1, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1313.483 / 5972.978 us
+  p99 / p99.9               : 2634.640 / 5972.978 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 22.174287 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.798981
+  battery temperature      : 25.003052 degC
+============================================
+Energy steps=5000 net_Wh=93.9556996151 discharge_Wh=93.9556996151 recovered_Wh=0 terminal_Wh=93.5740660897 motor_loss_Wh=5.6885158699 gear_loss_Wh=2.57406650659 battery_loss_Wh=0.381633525424 wheel_Wh=83.2281503799 aux_Wh=2.08333333333
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+$ echo STRICT_EXIT=$?
+STRICT_EXIT=0
+$ ./bin/evg_qnx_rt_app --duration-sec 30 --scheduler rr --mode diagnostic
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Driver request (pre-guardian): front torque=50.0 Nm, rear torque=75.0 Nm, steering=0.0000 rad, mu=0.95, grade=0.0000 rad
+Starting 3000 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: DIAGNOSTIC (continue after late releases; skip stale slots, no catch-up).
+No file/CSV logging or pidin monitoring is performed by this process.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.7.1 ===
+Requested duration          : 30 s
+Run mode                    : DIAGNOSTIC (continue, skip stale slots)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 3000 / 3000
+Completed OS cycles         : 3000
+Release observations        : 3000
+Completed plant substeps    : 30000
+Simulated model time        : 30.000 s
+Wall-clock elapsed          : 30.001263 s
+Achieved plant-batch rate   : 99.996 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 3000
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 8185.094 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  advisory age semantics     : local receipt timestamp only; remote clock cannot be compared
+  guardian decisions         : 3000
+  no-advice fallbacks        : 3000
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : fixed driver input; no external advisory receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 3000 / 3000
+  invalid batch timing obs. : 0
+  batch mean / max          : 32.238 / 282.629 us
+  batch p99 / p99.9         : 82.507 / 148.597 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 28.722 / 277.083 us
+  batch p99 / p99.9         : 72.863 / 133.576 us
+  elapsed-minus-CPU mean/max: 3.516 / 257.471 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 2999
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : 0.050 us
+  min / max signed jitter   : -4341.242 / 6811.991 us
+  max absolute jitter       : 6811.991 us
+  abs jitter p99 / p99.9    : 1411.032 / 4341.242 us
+  abs jitter histogram      : <=100us=885, 100-500us=1927, 0.5-1ms=139, 1-2ms=28, 2-5ms=19, >5ms=1
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1114.142 / 8185.094 us
+  p99 / p99.9               : 1998.024 / 5159.345 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 53.131504 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.788162
+  battery temperature      : 25.074972 degC
+============================================
+Energy steps=30000 net_Wh=1090.58723492 discharge_Wh=1090.58723492 recovered_Wh=0 terminal_Wh=1081.19510969 motor_loss_Wh=93.7300910393 gear_loss_Wh=29.2489505594 battery_loss_Wh=9.39212523234 wheel_Wh=945.716068086 aux_Wh=12.5
+DIAGNOSTIC WINDOW COMPLETED: 3000 batches executed, 0 release slots skipped; no catch-up bursts.
+TIMING ACCEPTANCE PASSED: no release misses, overruns or invalid timing samples observed.
+$ echo EXTENDED_EXIT=$?
+EXTENDED_EXIT=0
+$ for i in 1 2 3
+> do
+>     echo "STRICT_TRIAL=$i"
+>     ./bin/evg_qnx_rt_app --duration-sec 10 --scheduler rr --mode strict
+>     echo STRICT_EXIT=$?
+> done
+STRICT_TRIAL=1
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Driver request (pre-guardian): front torque=50.0 Nm, rear torque=75.0 Nm, steering=0.0000 rad, mu=0.95, grade=0.0000 rad
+Starting 1000 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file/CSV logging or pidin monitoring is performed by this process.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.7.1 ===
+Requested duration          : 10 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 1000 / 1000
+Completed OS cycles         : 1000
+Release observations        : 1000
+Completed plant substeps    : 10000
+Simulated model time        : 10.000 s
+Wall-clock elapsed          : 10.001131 s
+Achieved plant-batch rate   : 99.989 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 1000
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 3841.279 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  advisory age semantics     : local receipt timestamp only; remote clock cannot be compared
+  guardian decisions         : 1000
+  no-advice fallbacks        : 1000
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : fixed driver input; no external advisory receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 1000 / 1000
+  invalid batch timing obs. : 0
+  batch mean / max          : 31.287 / 237.420 us
+  batch p99 / p99.9         : 67.825 / 176.962 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 27.877 / 234.468 us
+  batch p99 / p99.9         : 64.628 / 174.327 us
+  elapsed-minus-CPU mean/max: 3.410 / 35.682 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 999
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : -0.091 us
+  min / max signed jitter   : -2656.920 / 2093.956 us
+  max absolute jitter       : 2656.920 us
+  abs jitter p99 / p99.9    : 997.108 / 2656.920 us
+  abs jitter histogram      : <=100us=321, 100-500us=629, 0.5-1ms=40, 1-2ms=7, 2-5ms=2, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1127.534 / 3841.279 us
+  p99 / p99.9               : 1828.114 / 2801.881 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 29.108573 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.797569
+  battery temperature      : 25.008871 degC
+============================================
+Energy steps=10000 net_Wh=224.182157923 discharge_Wh=224.182157923 recovered_Wh=0 terminal_Wh=223.072279186 motor_loss_Wh=14.4584231687 gear_loss_Wh=6.1334156805 battery_loss_Wh=1.10987873719 wheel_Wh=198.31377367 aux_Wh=4.16666666667
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+STRICT_EXIT=0
+STRICT_TRIAL=2
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Driver request (pre-guardian): front torque=50.0 Nm, rear torque=75.0 Nm, steering=0.0000 rad, mu=0.95, grade=0.0000 rad
+Starting 1000 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file/CSV logging or pidin monitoring is performed by this process.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.7.1 ===
+Requested duration          : 10 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 1000 / 1000
+Completed OS cycles         : 1000
+Release observations        : 1000
+Completed plant substeps    : 10000
+Simulated model time        : 10.000 s
+Wall-clock elapsed          : 10.001183 s
+Achieved plant-batch rate   : 99.988 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 1000
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 2626.455 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  advisory age semantics     : local receipt timestamp only; remote clock cannot be compared
+  guardian decisions         : 1000
+  no-advice fallbacks        : 1000
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : fixed driver input; no external advisory receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 1000 / 1000
+  invalid batch timing obs. : 0
+  batch mean / max          : 32.462 / 274.243 us
+  batch p99 / p99.9         : 89.023 / 143.528 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 28.480 / 122.532 us
+  batch p99 / p99.9         : 62.673 / 96.224 us
+  elapsed-minus-CPU mean/max: 3.982 / 248.854 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 999
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : 0.224 us
+  min / max signed jitter   : -1585.814 / 1601.337 us
+  max absolute jitter       : 1601.337 us
+  abs jitter p99 / p99.9    : 1054.572 / 1601.337 us
+  abs jitter histogram      : <=100us=284, 100-500us=646, 0.5-1ms=57, 1-2ms=12, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 1028.592 / 2626.455 us
+  p99 / p99.9               : 1882.028 / 2406.218 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 29.108573 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.797569
+  battery temperature      : 25.008871 degC
+============================================
+Energy steps=10000 net_Wh=224.182157923 discharge_Wh=224.182157923 recovered_Wh=0 terminal_Wh=223.072279186 motor_loss_Wh=14.4584231687 gear_loss_Wh=6.1334156805 battery_loss_Wh=1.10987873719 wheel_Wh=198.31377367 aux_Wh=4.16666666667
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+STRICT_EXIT=0
+STRICT_TRIAL=3
+Scheduler: SCHED_RR, priority: 10
+CLOCK_MONOTONIC reported resolution: 1000000 ns
+Elapsed-time counter: QNX ClockCycles/TSC | frequency: 2688000000 cycles/s
+NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.
+Parameter artifact SHA-256: df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Plant API model: 0.9.0-energy-synthetic | API v2
+Driver request (pre-guardian): front torque=50.0 Nm, rear torque=75.0 Nm, steering=0.0000 rad, mu=0.95, grade=0.0000 rad
+Starting 1000 OS cycles; each cycle performs 10 x 1 ms plant steps.
+Requested scheduler policy: SCHED_RR; no high-resolution timer permission requested.
+Run mode: STRICT (stop on first full-period late release or batch overrun).
+No file/CSV logging or pidin monitoring is performed by this process.
+
+=== EVG QNX 100 Hz RUNTIME REPORT v0.7.1 ===
+Requested duration          : 10 s
+Run mode                    : STRICT (fail-stop)
+OS release period           : 10.000 ms (100.0 Hz target)
+Plant integration step      : 1.000 ms; 10 substeps/release
+Scheduled release slots     : 1000 / 1000
+Completed OS cycles         : 1000
+Release observations        : 1000
+Completed plant substeps    : 10000
+Simulated model time        : 10.000 s
+Wall-clock elapsed          : 10.000986 s
+Achieved plant-batch rate   : 99.990 Hz
+
+Guardian v0.7.1 timebase and authority:
+  wake snapshots recorded    : 1000
+  snapshot construction fail : 0
+  full-period-late wakes     : 0
+  max wake lateness          : 2568.058 us
+  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps
+  missed slot policy         : no simulation advance; next wake gets new snapshot
+  advisory age semantics     : local receipt timestamp only; remote clock cannot be compared
+  guardian decisions         : 1000
+  no-advice fallbacks        : 1000
+  late-wake torque inhibits  : 0
+  hard-input/plant inhibits  : 0
+  dispatch deadline inhibits : 0
+  dispatch advice inhibits   : 0
+  dispatch gate stops        : 0
+  last guardian flags        : 0x00000001
+  guardian scope             : fixed driver input; no external advisory receiver
+
+ClockCycles timing (elapsed wall time; includes preemption):
+  counter frequency         : 2688000000 cycles/s
+  valid batch timing samples: 1000 / 1000
+  invalid batch timing obs. : 0
+  batch mean / max          : 31.329 / 209.768 us
+  batch p99 / p99.9         : 59.918 / 127.881 us
+
+Thread CPU time (time actually executing):
+  batch mean / max          : 27.986 / 206.692 us
+  batch p99 / p99.9         : 53.233 / 124.957 us
+  elapsed-minus-CPU mean/max: 3.343 / 44.823 us (includes preemption + measurement overhead)
+
+Slot-relative wake-to-wake inter-arrival jitter:
+  valid intervals measured  : 999
+  invalid interval obs.     : 0
+  expected interval         : slot-index difference x 10 ms
+  signed mean jitter        : 0.126 us
+  min / max signed jitter   : -1682.200 / 1469.571 us
+  max absolute jitter       : 1682.200 us
+  abs jitter p99 / p99.9    : 986.944 / 1682.200 us
+  abs jitter histogram      : <=100us=271, 100-500us=667, 0.5-1ms=53, 1-2ms=8, 2-5ms=0, >5ms=0
+
+Absolute release lateness vs CLOCK_MONOTONIC schedule:
+  mean / max                : 973.566 / 2568.058 us
+  p99 / p99.9               : 1662.415 / 2280.512 us
+  release deadline misses   : 0 (wake >= 10 ms late)
+  missed release slots      : 0
+  batch execution overruns  : 0
+
+Final plant state:
+  vx                       : 29.108573 m/s
+  vy                       : 0.000000 m/s
+  yaw rate                 : 0.000000 rad/s
+  SOC                      : 0.797569
+  battery temperature      : 25.008871 degC
+============================================
+Energy steps=10000 net_Wh=224.182157923 discharge_Wh=224.182157923 recovered_Wh=0 terminal_Wh=223.072279186 motor_loss_Wh=14.4584231687 gear_loss_Wh=6.1334156805 battery_loss_Wh=1.10987873719 wheel_Wh=198.31377367 aux_Wh=4.16666666667
+RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.
+STRICT_EXIT=0
+$

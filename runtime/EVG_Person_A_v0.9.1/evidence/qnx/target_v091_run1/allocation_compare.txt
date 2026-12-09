@@ -1,0 +1,3 @@
+OFFLINE synthetic in-process allocation; no live JEV, no scheduler timing. Parameter SHA df0c748355970f6d7e641e910b36e78e1ba2f126a9860e6e779020f216e74449
+Paired committed steps 4000/4000; fixed 33.193615131 Wh; optimized 33.1238575532 Wh; maximum speed delta 0 m/s; torque delta 1.13686837722e-12 Nm; wheel work difference 0 J; shortfall steps 70/70
+Transition steps 4000; fallback batches 200; invalid preference batches 100; post-startup torque error 2.27373675443e-13 Nm

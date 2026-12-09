@@ -1,0 +1,988 @@
+#define _POSIX_C_SOURCE 200809L
+#if defined(__QNXNTO__)
+#define _QNX_SOURCE
+#endif
+
+#include "evg_energy.h"
+#include "evg_allocation.h"
+#include "evg_plant_parameters.h"
+#include "evg_model_config.h"
+#include "evg_plant.h"
+#include "evg_schedule.h"
+#include "evg_guardian_time.h"
+#include "evg_guardian.h"
+#include "evg_dispatch.h"
+
+#include <errno.h>
+#include <math.h>
+#include <inttypes.h>
+#include <pthread.h>
+#include <sched.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#if defined(__QNXNTO__)
+#include <sys/neutrino.h>
+#include <sys/syspage.h>
+#endif
+
+/*
+ * EVG QNX RT Application v0.9.1 allocation candidate
+ *
+ * QNX OS task:       100 Hz, absolute CLOCK_MONOTONIC release schedule
+ * Plant integration: 10 x 1 ms native-C steps per OS release
+ * Timer permission: no high-resolution-timer ability requested
+ * Modes: strict fail-stop (default) or diagnostic skip-stale-slots (no catch-up)
+ *
+ * Timing measurements are deliberately split:
+ *   - CLOCK_MONOTONIC: absolute release deadline/lateness (OS timebase)
+ *   - ClockCycles:     high-resolution elapsed time and wake-to-wake period
+ *   - CLOCK_THREAD_CPUTIME_ID: time actually spent executing on the CPU
+ *
+ * On QNX x86_64, ClockCycles() reads the TSC. Its conversion frequency is
+ * obtained from SYSPAGE_ENTRY(qtime)->cycles_per_sec. QNX notes that the
+ * x86_64 frequency value may be approximate; report it with every run.
+ */
+#define EVG_RT_CYCLE_NS             UINT64_C(10000000)
+#define EVG_PLANT_STEP_NS           UINT64_C(1000000)
+#define EVG_SUBSTEPS_PER_CYCLE      10u
+#define EVG_RT_DEFAULT_SECONDS      10u
+#define EVG_RT_MAX_SECONDS          60u
+#define EVG_RT_MAX_CYCLES           (EVG_RT_MAX_SECONDS * 100u)
+#define EVG_RT_MAX_RELEASE_SAMPLES  (EVG_RT_MAX_CYCLES + 1u)
+
+typedef enum {
+    EVG_MODE_STRICT = 0,
+    EVG_MODE_DIAGNOSTIC = 1
+} evg_run_mode_t;
+
+static volatile sig_atomic_t g_stop_requested = 0;
+static uint64_t g_guardian_late_wakes = 0u;
+static uint64_t g_guardian_max_release_lateness_ns = 0u;
+static uint64_t g_guardian_snapshot_failures = 0u;
+static uint64_t g_guardian_batches=0u, g_guardian_late_inhibits=0u;
+static uint64_t g_guardian_advice_fallbacks=0u, g_guardian_hard_inhibits=0u;
+static uint64_t g_guardian_last_flags=0u;
+static uint64_t g_auth_deadline=0u, g_auth_advice=0u, g_auth_stops=0u;
+static uint64_t g_batch_elapsed_ns[EVG_RT_MAX_CYCLES];
+static uint64_t g_batch_cpu_ns[EVG_RT_MAX_CYCLES];
+static uint64_t g_batch_non_cpu_ns[EVG_RT_MAX_CYCLES];
+static uint64_t g_release_late_ns[EVG_RT_MAX_RELEASE_SAMPLES];
+static int64_t  g_interarrival_jitter_ns[EVG_RT_MAX_CYCLES];
+static uint64_t g_interarrival_abs_jitter_ns[EVG_RT_MAX_CYCLES];
+
+#ifdef EVG_FI
+#error "Legacy FI trace runner not supported by v0.9.1; use allocation component and demo tests"
+#endif
+
+static void on_signal(int signo)
+{
+    (void)signo;
+    g_stop_requested = 1;
+}
+
+static int timespec_to_ns(const struct timespec *ts, uint64_t *timestamp_ns)
+{
+    if (ts == NULL || timestamp_ns == NULL || ts->tv_sec < 0 || ts->tv_nsec < 0L) {
+        return 0;
+    }
+    return evg_timespec_parts_to_ns((uint64_t)ts->tv_sec,
+                                    (uint64_t)ts->tv_nsec, timestamp_ns);
+}
+
+static void ns_to_timespec(uint64_t ns, struct timespec *ts)
+{
+    ts->tv_sec = (time_t)(ns / UINT64_C(1000000000));
+    ts->tv_nsec = (long)(ns % UINT64_C(1000000000));
+}
+
+static int cmp_u64(const void *a, const void *b)
+{
+    const uint64_t x = *(const uint64_t *)a;
+    const uint64_t y = *(const uint64_t *)b;
+    return (x > y) - (x < y);
+}
+
+static int cmp_i64(const void *a, const void *b)
+{
+    const int64_t x = *(const int64_t *)a;
+    const int64_t y = *(const int64_t *)b;
+    return (x > y) - (x < y);
+}
+
+static uint64_t percentile_u64(const uint64_t *v, size_t n, unsigned p_permille)
+{
+    size_t index;
+    if (n == 0u) return 0u;
+    index = ((size_t)p_permille * n + 999u) / 1000u;
+    if (index == 0u) index = 1u;
+    if (index > n) index = n;
+    return v[index - 1u];
+}
+
+
+static uint64_t abs_i64_u64(int64_t x)
+{
+    return (x < 0) ? (uint64_t)(-(x + 1)) + 1u : (uint64_t)x;
+}
+
+static int parse_uint(const char *text, unsigned *out)
+{
+    char *end = NULL;
+    unsigned long value;
+    if (text == NULL || out == NULL || text[0] == '\0' || text[0] == '-') return 0;
+    errno = 0;
+    value = strtoul(text, &end, 10);
+    if (errno != 0 || end == text || *end != '\0' || value > 1000000ul) return 0;
+    *out = (unsigned)value;
+    return 1;
+}
+
+static uint64_t read_cycle_counter(void)
+{
+#if defined(__QNXNTO__)
+    return ClockCycles();
+#else
+    struct timespec ts;
+    uint64_t timestamp_ns = 0u;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0 ||
+        !timespec_to_ns(&ts, &timestamp_ns)) {
+        return 0u;
+    }
+    return timestamp_ns;
+#endif
+}
+
+static uint64_t read_cycle_frequency(void)
+{
+#if defined(__QNXNTO__)
+    return (uint64_t)SYSPAGE_ENTRY(qtime)->cycles_per_sec;
+#else
+    /* Host-only fallback: CLOCK_MONOTONIC is already in nanoseconds. */
+    return UINT64_C(1000000000);
+#endif
+}
+
+static int get_thread_cpu_time_ns(uint64_t *out_ns)
+{
+    struct timespec ts;
+    if (out_ns == NULL) return 0;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0 ||
+        !timespec_to_ns(&ts, out_ns)) return 0;
+    return 1;
+}
+
+static void print_usage(const char *program)
+{
+    printf("Usage: %s [--duration-sec 1..%u] [--scheduler rr|fifo] [--mode strict|diagnostic] [--allocation fixed|optimized|transition]\n",
+           program, EVG_RT_MAX_SECONDS);
+#ifdef EVG_FI
+    printf("FI options: --scenario NAME --trace-prefix PATH --seed N\n");
+#endif
+    printf("Runs a 100 Hz OS cycle; each cycle performs 10 x 1 ms plant steps.\n");
+    printf("Reports ClockCycles elapsed timing, thread CPU time, and inter-arrival jitter.\n");
+    printf("strict: stop on first missed release; diagnostic: skip stale slots and continue without catch-up.\n");
+}
+
+static int configure_scheduler(int requested_policy)
+{
+    struct sched_param param;
+    int current_policy = 0;
+    int rc;
+
+    rc = pthread_getschedparam(pthread_self(), &current_policy, &param);
+    if (rc != 0) {
+        fprintf(stderr, "pthread_getschedparam before policy change: %s (%d)\n", strerror(rc), rc);
+        return 0;
+    }
+    rc = pthread_setschedparam(pthread_self(), requested_policy, &param);
+    if (rc != 0) {
+        fprintf(stderr, "pthread_setschedparam: %s (%d); requested policy not applied\n", strerror(rc), rc);
+        return 0;
+    }
+    rc = pthread_getschedparam(pthread_self(), &current_policy, &param);
+    if (rc != 0 || current_policy != requested_policy) {
+        fprintf(stderr, "Scheduler policy verification failed.\n");
+        return 0;
+    }
+    return 1;
+}
+
+static void print_scheduler(void)
+{
+    int policy = 0;
+    struct sched_param param;
+    int rc = pthread_getschedparam(pthread_self(), &policy, &param);
+    if (rc != 0) {
+        fprintf(stderr, "pthread_getschedparam: %s (%d)\n", strerror(rc), rc);
+        printf("Scheduler: unavailable\n");
+        return;
+    }
+    printf("Scheduler: %s, priority: %d\n",
+           (policy == SCHED_FIFO) ? "SCHED_FIFO" :
+           (policy == SCHED_RR) ? "SCHED_RR" :
+           (policy == SCHED_OTHER) ? "SCHED_OTHER" : "OTHER/PLATFORM",
+           param.sched_priority);
+}
+
+static int wait_until_monotonic(uint64_t deadline_ns)
+{
+    struct timespec deadline;
+    int rc;
+    ns_to_timespec(deadline_ns, &deadline);
+    do {
+        rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, NULL);
+    } while (rc == EINTR && !g_stop_requested);
+    if (rc != 0 && rc != EINTR) {
+        fprintf(stderr, "clock_nanosleep: %s (%d)\n", strerror(rc), rc);
+        return 0;
+    }
+    return !g_stop_requested;
+}
+
+static void print_statistics(size_t cycles,
+                             size_t batch_timing_samples,
+                             size_t scheduled_slots,
+                             size_t release_samples,
+                             size_t interval_samples,
+                             unsigned requested_seconds,
+                             evg_run_mode_t run_mode,
+                             uint64_t wall_start_ns,
+                             uint64_t wall_end_ns,
+                             uint64_t missed_cycles,
+                             uint64_t release_deadline_misses,
+                             uint64_t cycle_overruns,
+                             uint64_t invalid_interarrival_observations,
+                             uint64_t invalid_batch_timing_observations,
+                             uint64_t cycles_per_sec,
+                             const evg_plant_t *plant)
+{
+    double sum_wall = 0.0, sum_cpu = 0.0, sum_non_cpu = 0.0, sum_late = 0.0;
+    double sum_jitter = 0.0;
+    uint64_t max_wall = 0u, max_cpu = 0u, max_non_cpu = 0u, max_late = 0u;
+    uint64_t max_abs_jitter = 0u;
+    int64_t min_jitter = 0, max_jitter = 0;
+    size_t jitter_le_100us = 0u, jitter_100_500us = 0u;
+    size_t jitter_500us_1ms = 0u, jitter_1_2ms = 0u;
+    size_t jitter_2_5ms = 0u, jitter_gt_5ms = 0u;
+    double wall_s, achieved_hz;
+    double final_state[EVG_PLANT_STATE_COUNT];
+    size_t i;
+
+    if (release_samples > EVG_RT_MAX_RELEASE_SAMPLES || cycles > EVG_RT_MAX_CYCLES ||
+        batch_timing_samples > cycles || scheduled_slots > EVG_RT_MAX_CYCLES ||
+        interval_samples > EVG_RT_MAX_CYCLES) {
+        printf("ERROR: invalid statistics sample count.\n");
+        return;
+    }
+
+    for (i = 0u; i < batch_timing_samples; ++i) {
+        sum_wall += (double)g_batch_elapsed_ns[i];
+        sum_cpu += (double)g_batch_cpu_ns[i];
+        sum_non_cpu += (double)g_batch_non_cpu_ns[i];
+        if (g_batch_elapsed_ns[i] > max_wall) max_wall = g_batch_elapsed_ns[i];
+        if (g_batch_cpu_ns[i] > max_cpu) max_cpu = g_batch_cpu_ns[i];
+        if (g_batch_non_cpu_ns[i] > max_non_cpu) max_non_cpu = g_batch_non_cpu_ns[i];
+    }
+    for (i = 0u; i < release_samples; ++i) {
+        sum_late += (double)g_release_late_ns[i];
+        if (g_release_late_ns[i] > max_late) max_late = g_release_late_ns[i];
+    }
+    for (i = 0u; i < interval_samples; ++i) {
+        const uint64_t magnitude = abs_i64_u64(g_interarrival_jitter_ns[i]);
+        sum_jitter += (double)g_interarrival_jitter_ns[i];
+        if (magnitude > max_abs_jitter) max_abs_jitter = magnitude;
+        if (i == 0u || g_interarrival_jitter_ns[i] < min_jitter) min_jitter = g_interarrival_jitter_ns[i];
+        if (i == 0u || g_interarrival_jitter_ns[i] > max_jitter) max_jitter = g_interarrival_jitter_ns[i];
+        if (magnitude <= UINT64_C(100000)) ++jitter_le_100us;
+        else if (magnitude <= UINT64_C(500000)) ++jitter_100_500us;
+        else if (magnitude <= UINT64_C(1000000)) ++jitter_500us_1ms;
+        else if (magnitude <= UINT64_C(2000000)) ++jitter_1_2ms;
+        else if (magnitude <= UINT64_C(5000000)) ++jitter_2_5ms;
+        else ++jitter_gt_5ms;
+        g_interarrival_abs_jitter_ns[i] = magnitude;
+    }
+
+    wall_s = (double)(wall_end_ns - wall_start_ns) / 1.0e9;
+    achieved_hz = (wall_s > 0.0) ? (double)cycles / wall_s : 0.0;
+
+    if (batch_timing_samples > 0u) {
+        qsort(g_batch_elapsed_ns, batch_timing_samples, sizeof(g_batch_elapsed_ns[0]), cmp_u64);
+        qsort(g_batch_cpu_ns, batch_timing_samples, sizeof(g_batch_cpu_ns[0]), cmp_u64);
+        qsort(g_batch_non_cpu_ns, batch_timing_samples, sizeof(g_batch_non_cpu_ns[0]), cmp_u64);
+    }
+    if (release_samples > 0u) qsort(g_release_late_ns, release_samples, sizeof(g_release_late_ns[0]), cmp_u64);
+    if (interval_samples > 0u) {
+        qsort(g_interarrival_jitter_ns, interval_samples, sizeof(g_interarrival_jitter_ns[0]), cmp_i64);
+        qsort(g_interarrival_abs_jitter_ns, interval_samples, sizeof(g_interarrival_abs_jitter_ns[0]), cmp_u64);
+    }
+
+    printf("\n=== EVG QNX 100 Hz RUNTIME REPORT v0.9.1 ===\n");
+    printf("Requested duration          : %u s\n", requested_seconds);
+    printf("Run mode                    : %s\n", (run_mode == EVG_MODE_DIAGNOSTIC) ? "DIAGNOSTIC (continue, skip stale slots)" : "STRICT (fail-stop)");
+    printf("OS release period           : %.3f ms (%.1f Hz target)\n",
+           (double)EVG_RT_CYCLE_NS / 1.0e6, 1.0e9 / (double)EVG_RT_CYCLE_NS);
+    printf("Plant integration step      : %.3f ms; %u substeps/release\n",
+           (double)EVG_PLANT_STEP_NS / 1.0e6, EVG_SUBSTEPS_PER_CYCLE);
+    printf("Scheduled release slots     : %zu / %u\n", scheduled_slots, requested_seconds * 100u);
+    printf("Completed OS cycles         : %zu\n", cycles);
+    printf("Release observations        : %zu\n", release_samples);
+    printf("Completed plant substeps    : %" PRIu64 "\n", plant->tick_index);
+    printf("Simulated model time        : %.3f s\n",
+           (double)plant->tick_index * (double)EVG_PLANT_STEP_NS / 1.0e9);
+    printf("Wall-clock elapsed          : %.6f s\n", wall_s);
+    printf("Achieved plant-batch rate   : %.3f Hz\n", achieved_hz);
+
+    printf("\nGuardian v0.7.1 timebase and authority:\n");
+    printf("  wake snapshots recorded    : %zu\n", release_samples - (size_t)g_guardian_snapshot_failures);
+    printf("  snapshot construction fail : %" PRIu64 "\n", g_guardian_snapshot_failures);
+    printf("  full-period-late wakes     : %" PRIu64 "\n", g_guardian_late_wakes);
+    printf("  max wake lateness          : %.3f us\n", (double)g_guardian_max_release_lateness_ns / 1000.0);
+    printf("  timebase separation        : freshness=CLOCK_MONOTONIC; simulation=executed plant steps\n");
+    printf("  missed slot policy         : no simulation advance; next wake gets new snapshot\n");
+    printf("  legacy cap age semantics   : local receipt timestamp only; simulated split has no transport\n");
+    printf("  guardian decisions         : %" PRIu64 "\n", g_guardian_batches);
+    printf("  no legacy cap advice       : %" PRIu64 "\n", g_guardian_advice_fallbacks);
+    printf("  late-wake torque inhibits  : %" PRIu64 "\n", g_guardian_late_inhibits);
+    printf("  hard-input/plant inhibits  : %" PRIu64 "\n", g_guardian_hard_inhibits);
+    printf("  dispatch deadline inhibits : %" PRIu64 "\n", g_auth_deadline);
+    printf("  dispatch advice inhibits   : %" PRIu64 "\n", g_auth_advice);
+    printf("  dispatch gate stops        : %" PRIu64 "\n", g_auth_stops);
+    printf("  last guardian flags        : 0x%08" PRIx64 "\n", g_guardian_last_flags);
+#ifdef EVG_FI
+    printf("  guardian scope             : test-injected inputs; no external advisory receiver\n");
+#else
+    printf("  guardian scope             : deterministic allocator; simulated preference only; no external advisory receiver\n");
+#endif
+    printf("\nClockCycles timing (elapsed wall time; includes preemption):\n");
+    printf("  counter frequency         : %" PRIu64 " cycles/s\n", cycles_per_sec);
+    printf("  valid batch timing samples: %zu / %zu\n", batch_timing_samples, cycles);
+    printf("  invalid batch timing obs. : %" PRIu64 "\n", invalid_batch_timing_observations);
+    printf("  batch mean / max          : %.3f / %.3f us\n",
+           (batch_timing_samples > 0u ? sum_wall / (double)batch_timing_samples : 0.0) / 1000.0,
+           (double)max_wall / 1000.0);
+    printf("  batch p99 / p99.9         : %.3f / %.3f us\n",
+           (double)percentile_u64(g_batch_elapsed_ns, batch_timing_samples, 990u) / 1000.0,
+           (double)percentile_u64(g_batch_elapsed_ns, batch_timing_samples, 999u) / 1000.0);
+
+    printf("\nThread CPU time (time actually executing):\n");
+    printf("  batch mean / max          : %.3f / %.3f us\n",
+           (batch_timing_samples > 0u ? sum_cpu / (double)batch_timing_samples : 0.0) / 1000.0,
+           (double)max_cpu / 1000.0);
+    printf("  batch p99 / p99.9         : %.3f / %.3f us\n",
+           (double)percentile_u64(g_batch_cpu_ns, batch_timing_samples, 990u) / 1000.0,
+           (double)percentile_u64(g_batch_cpu_ns, batch_timing_samples, 999u) / 1000.0);
+    printf("  elapsed-minus-CPU mean/max: %.3f / %.3f us (includes preemption + measurement overhead)\n",
+           (batch_timing_samples > 0u ? sum_non_cpu / (double)batch_timing_samples : 0.0) / 1000.0,
+           (double)max_non_cpu / 1000.0);
+
+    printf("\nSlot-relative wake-to-wake inter-arrival jitter:\n");
+    printf("  valid intervals measured  : %zu\n", interval_samples);
+    printf("  invalid interval obs.     : %" PRIu64 "\n", invalid_interarrival_observations);
+    printf("  expected interval         : slot-index difference x 10 ms\n");
+    printf("  signed mean jitter        : %.3f us\n",
+           interval_samples > 0u ? (sum_jitter / (double)interval_samples) / 1000.0 : 0.0);
+    printf("  min / max signed jitter   : %.3f / %.3f us\n",
+           (double)min_jitter / 1000.0, (double)max_jitter / 1000.0);
+    printf("  max absolute jitter       : %.3f us\n", (double)max_abs_jitter / 1000.0);
+    printf("  abs jitter p99 / p99.9    : %.3f / %.3f us\n",
+           (double)percentile_u64(g_interarrival_abs_jitter_ns, interval_samples, 990u) / 1000.0,
+           (double)percentile_u64(g_interarrival_abs_jitter_ns, interval_samples, 999u) / 1000.0);
+    printf("  abs jitter histogram      : <=100us=%zu, 100-500us=%zu, 0.5-1ms=%zu, 1-2ms=%zu, 2-5ms=%zu, >5ms=%zu\n",
+           jitter_le_100us, jitter_100_500us, jitter_500us_1ms, jitter_1_2ms, jitter_2_5ms, jitter_gt_5ms);
+
+    printf("\nAbsolute release lateness vs CLOCK_MONOTONIC schedule:\n");
+    printf("  mean / max                : %.3f / %.3f us\n",
+           (release_samples > 0u ? sum_late / (double)release_samples : 0.0) / 1000.0,
+           (double)max_late / 1000.0);
+    printf("  p99 / p99.9               : %.3f / %.3f us\n",
+           (double)percentile_u64(g_release_late_ns, release_samples, 990u) / 1000.0,
+           (double)percentile_u64(g_release_late_ns, release_samples, 999u) / 1000.0);
+    printf("  release deadline misses   : %" PRIu64 " (wake >= 10 ms late)\n", release_deadline_misses);
+    printf("  missed release slots      : %" PRIu64 "\n", missed_cycles);
+    printf("  batch execution overruns  : %" PRIu64 "\n", cycle_overruns);
+
+    if (evg_plant_get_state(plant, final_state) == EVG_PLANT_OK) {
+        printf("\nFinal plant state:\n");
+        printf("  vx                       : %.6f m/s\n", final_state[EVG_X_VX]);
+        printf("  vy                       : %.6f m/s\n", final_state[EVG_X_VY]);
+        printf("  yaw rate                 : %.6f rad/s\n", final_state[EVG_X_YAW_RATE]);
+        printf("  SOC                      : %.6f\n", final_state[EVG_X_SOC]);
+        printf("  battery temperature      : %.6f degC\n", final_state[EVG_X_BATTERY_TEMP]);
+    }
+    printf("============================================\n");
+}
+
+int main(int argc, char **argv)
+{
+    unsigned duration_sec = EVG_RT_DEFAULT_SECONDS;
+    int allocation_mode=0;
+    uint64_t alloc_fallback=0,alloc_bad_pref=0,alloc_shortfall=0,alloc_reduced=0;
+    double max_shortfall=0, max_authority_excess=0;
+    evg_allocation_t allocation;
+    evg_split_preference_t preference;
+    double demand=0;
+    evg_run_mode_t run_mode = EVG_MODE_STRICT;
+    #if defined(__QNXNTO__)
+    int requested_policy = SCHED_RR;
+#else
+    int requested_policy = SCHED_OTHER; /* host smoke-test default only */
+#endif
+    uint64_t requested_cycles, cycles_per_sec;
+    int i, status;
+    struct sigaction sa;
+    struct timespec now_ts, resolution;
+    uint64_t start_ns, next_release_ns, wall_start_ns, wall_end_ns, diagnostic_end_ns;
+    uint64_t missed_cycles = 0u, release_deadline_misses = 0u, cycle_overruns = 0u;
+    uint64_t invalid_interarrival_observations = 0u;
+    uint64_t invalid_batch_timing_observations = 0u;
+    uint64_t previous_release_cycles = 0u, previous_release_slot = 0u;
+    int have_previous_release = 0;
+    int runtime_error = 0;
+    size_t cycles = 0u, batch_timing_samples = 0u;
+    size_t scheduled_slots = 0u, release_samples = 0u, interval_samples = 0u;
+    evg_plant_t plant;
+    evg_energy_t energy={0};
+    evg_plant_input_t input;
+    evg_plant_output_t output;
+    evg_guardian_t guardian;
+    evg_guard_result_t guardian_result;
+    evg_guardian_time_snapshot_t guardian_snapshot;
+
+    for (i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "--help") == 0) {
+            print_usage(argv[0]);
+            return EXIT_SUCCESS;
+#ifdef EVG_FI
+        } else if (strcmp(argv[i], "--scenario") == 0 && i+1 < argc) {
+            fi_scenario=argv[++i]; if(!fi_known(fi_scenario)) return EXIT_FAILURE;
+        } else if (strcmp(argv[i], "--trace-prefix") == 0 && i+1 < argc) {
+            fi_prefix=argv[++i]; if(strlen(fi_prefix)>950u) return EXIT_FAILURE;
+        } else if (strcmp(argv[i], "--seed") == 0 && i+1 < argc) {
+            if(!parse_uint(argv[++i],&fi_seed)) return EXIT_FAILURE;
+#endif
+        } else if (strcmp(argv[i], "--allocation") == 0 && i+1 < argc) {
+            const char *m=argv[++i];
+            if(strcmp(m,"fixed")==0) allocation_mode=0;
+            else if(strcmp(m,"optimized")==0) allocation_mode=1;
+            else if(strcmp(m,"transition")==0) allocation_mode=2;
+            else return EXIT_FAILURE;
+        } else if (strcmp(argv[i], "--duration-sec") == 0 && i + 1 < argc) {
+            if (!parse_uint(argv[++i], &duration_sec) || duration_sec < 1u || duration_sec > EVG_RT_MAX_SECONDS) {
+                print_usage(argv[0]);
+                return EXIT_FAILURE;
+            }
+        } else if (strcmp(argv[i], "--scheduler") == 0 && i + 1 < argc) {
+            const char *policy_name = argv[++i];
+            if (strcmp(policy_name, "rr") == 0) requested_policy = SCHED_RR;
+            else if (strcmp(policy_name, "fifo") == 0) requested_policy = SCHED_FIFO;
+            else {
+                print_usage(argv[0]);
+                return EXIT_FAILURE;
+            }
+        } else if (strcmp(argv[i], "--mode") == 0 && i + 1 < argc) {
+            const char *mode_name = argv[++i];
+            if (strcmp(mode_name, "strict") == 0) run_mode = EVG_MODE_STRICT;
+            else if (strcmp(mode_name, "diagnostic") == 0) run_mode = EVG_MODE_DIAGNOSTIC;
+            else {
+                print_usage(argv[0]);
+                return EXIT_FAILURE;
+            }
+        } else {
+            print_usage(argv[0]);
+            return EXIT_FAILURE;
+        }
+    }
+
+    requested_cycles = (uint64_t)duration_sec * 100u;
+    if (requested_cycles > EVG_RT_MAX_CYCLES) return EXIT_FAILURE;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = on_signal;
+    sigemptyset(&sa.sa_mask);
+    if (sigaction(SIGINT, &sa, NULL) != 0 || sigaction(SIGTERM, &sa, NULL) != 0) {
+        perror("sigaction");
+        return EXIT_FAILURE;
+    }
+
+    status = evg_plant_init_default(&plant);
+    if (status != EVG_PLANT_OK) {
+        fprintf(stderr, "EVG plant initialisation failed: status=%d\n", status);
+        return EXIT_FAILURE;
+    }
+
+    /* Initial input storage; allocator provides total-demand commands. No external JEV receiver. */
+    evg_guardian_init(&guardian,1u);
+    input.front_motor_torque_request_nm = 50.0;
+    input.rear_motor_torque_request_nm = 75.0;
+    input.steering_angle_rad = 0.0;
+    input.road_friction_coefficient = 0.95;
+    input.road_grade_rad = 0.0;
+
+#ifdef EVG_FI
+    if(!fi_prefix) {fprintf(stderr,"FI requires --trace-prefix and optional --scenario NAME --seed N\n");return EXIT_FAILURE;}
+    if(fi_is("low_speed"))plant.state[EVG_X_VX]=.5001;
+    if(fi_is("overspeed"))plant.state[EVG_X_VX]=65.;
+    if(fi_is("plant_soc_dis"))plant.state[EVG_X_SOC]=.105;
+    if(fi_is("plant_soc_chg"))plant.state[EVG_X_SOC]=.949;
+    if(fi_is("plant_temp_derate"))plant.state[EVG_X_BATTERY_TEMP]=59.;
+    if(fi_is("plant_hot"))plant.state[EVG_X_BATTERY_TEMP]=60.;
+    /* Touch bounded buffers before timing starts (not a memory-lock guarantee). */
+    memset(fi_releases,0,sizeof(fi_releases)); memset(fi_steps,0,sizeof(fi_steps));
+    printf("EVG v0.8.2 FAULT-INJECTION BUILD; scenario=%s seed=%u; not for vehicle actuation\n",fi_scenario,fi_seed);
+#endif
+    if (!configure_scheduler(requested_policy)) return EXIT_FAILURE;
+    print_scheduler();
+
+    if (clock_getres(CLOCK_MONOTONIC, &resolution) != 0) {
+        perror("clock_getres(CLOCK_MONOTONIC)");
+        return EXIT_FAILURE;
+    }
+    printf("CLOCK_MONOTONIC reported resolution: %" PRIu64 " ns\n",
+           (uint64_t)resolution.tv_sec * UINT64_C(1000000000) + (uint64_t)resolution.tv_nsec);
+
+    cycles_per_sec = read_cycle_frequency();
+    if (cycles_per_sec == 0u) {
+        fprintf(stderr, "ClockCycles frequency is zero; cannot report elapsed timings.\n");
+        return EXIT_FAILURE;
+    }
+    printf("Elapsed-time counter: %s | frequency: %" PRIu64 " cycles/s\n",
+#if defined(__QNXNTO__)
+           "QNX ClockCycles/TSC",
+#else
+           "host CLOCK_MONOTONIC fallback",
+#endif
+           cycles_per_sec);
+#if defined(__QNXNTO__)
+    printf("NOTE: QNX documents x86_64 cycles_per_sec as an estimated value; use it for diagnostic timing, not a calibrated metrology claim.\n");
+#endif
+    printf("Parameter artifact SHA-256: %s\n", EVG_CONFIG_SHA256);
+    printf("Plant API model: %s | API v%u\n", EVG_PLANT_MODEL_VERSION, EVG_PLANT_API_VERSION);
+    printf("Allocation scenario: %s; total signed wheel torque; in-process simulated preference, NO live JEV\n", allocation_mode==0?"fixed":allocation_mode==1?"optimized":"transition");
+    printf("Starting %" PRIu64 " OS cycles; each cycle performs %u x 1 ms plant steps.\n",
+           requested_cycles, EVG_SUBSTEPS_PER_CYCLE);
+    printf("Requested scheduler policy: %s; no high-resolution timer permission requested.\n",
+           (requested_policy == SCHED_FIFO) ? "SCHED_FIFO" :
+           (requested_policy == SCHED_RR) ? "SCHED_RR" : "SCHED_OTHER");
+    printf("Run mode: %s.\n", (run_mode == EVG_MODE_DIAGNOSTIC) ?
+           "DIAGNOSTIC (continue after late releases; skip stale slots, no catch-up)" :
+           "STRICT (stop on first full-period late release or batch overrun)");
+#ifdef EVG_FI
+    printf("FI in-memory release/substep tracing; CSV export after observation window.\n");
+#else
+    printf("No file/CSV logging or pidin monitoring is performed by this process.\n");
+#endif
+    fflush(stdout);
+
+    if (clock_gettime(CLOCK_MONOTONIC, &now_ts) != 0) {
+        perror("clock_gettime start");
+        return EXIT_FAILURE;
+    }
+    if (!timespec_to_ns(&now_ts, &start_ns)) {
+        fprintf(stderr, "CLOCK_MONOTONIC start timestamp is invalid or out of range.\n");
+        return EXIT_FAILURE;
+    }
+    wall_start_ns = start_ns;
+    if (!evg_advance_release_deadline(start_ns, 1u, EVG_RT_CYCLE_NS, &next_release_ns) ||
+        !evg_advance_release_deadline(start_ns, requested_cycles, EVG_RT_CYCLE_NS,
+                                      &diagnostic_end_ns)) {
+        fprintf(stderr, "Initial absolute schedule deadline arithmetic overflow.\n");
+        return EXIT_FAILURE;
+    }
+
+    while (scheduled_slots < (size_t)requested_cycles && !g_stop_requested) {
+        struct timespec release_ts;
+        uint64_t release_cycles, actual_release_ns, batch_start_cycles, batch_end_cycles;
+        uint64_t cpu_start_ns, cpu_end_ns, batch_cpu_ns, batch_elapsed_ns;
+        uint64_t batch_start_monotonic_ns;
+        uint64_t current_release_slot = (uint64_t)scheduled_slots + 1u;
+        unsigned substep;
+        double prior_f=guardian.previous_front_nm, prior_r=guardian.previous_rear_nm;
+        uint64_t advice_receipt=0u, last_check;
+
+        if (!wait_until_monotonic(next_release_ns)) break;
+
+#ifdef EVG_FI
+        if(fi_wake_delay(cycles))fi_delay();
+#endif
+        /* Read the cycle counter immediately on wake, before other bookkeeping. */
+        release_cycles = read_cycle_counter();
+        if (clock_gettime(CLOCK_MONOTONIC, &release_ts) != 0) {
+            perror("clock_gettime release");
+            runtime_error = 1;
+            break;
+        }
+        if (!timespec_to_ns(&release_ts, &actual_release_ns)) {
+            fprintf(stderr, "CLOCK_MONOTONIC release timestamp is invalid or out of range.\n");
+            runtime_error = 1;
+            break;
+        }
+
+        if (release_samples >= EVG_RT_MAX_RELEASE_SAMPLES) {
+            fprintf(stderr, "Release sample buffer exhausted.\n");
+            runtime_error = 1;
+            break;
+        }
+        g_release_late_ns[release_samples] = (actual_release_ns > next_release_ns)
+            ? actual_release_ns - next_release_ns : 0u;
+        ++release_samples;
+#ifdef EVG_FI
+        fi_begin(current_release_slot,cycles,missed_cycles,next_release_ns,actual_release_ns,plant.tick_index);
+#endif
+
+        /* Derive a wake snapshot; FI may deliberately corrupt its copy.
+         * The completed batch count excludes this not-yet-executed batch.
+         */
+        {
+            if (!evg_guardian_make_time_snapshot(current_release_slot,
+                    (uint64_t)cycles, missed_cycles, actual_release_ns,
+                    next_release_ns, EVG_RT_CYCLE_NS, &guardian_snapshot)) {
+                ++g_guardian_snapshot_failures;
+                fprintf(stderr, "Guardian time snapshot invalid at release slot %" PRIu64 "\n",
+                        current_release_slot);
+                runtime_error = 1;
+                break;
+            }
+#ifdef EVG_FI
+            fi_row->t=guardian_snapshot;
+#endif
+            if (guardian_snapshot.full_period_late) ++g_guardian_late_wakes;
+            if (guardian_snapshot.release_lateness_ns > g_guardian_max_release_lateness_ns)
+                g_guardian_max_release_lateness_ns = guardian_snapshot.release_lateness_ns;
+        }
+
+        if (have_previous_release) {
+            int64_t jitter_ns = 0;
+            const evg_schedule_status_t jitter_status = evg_calculate_interarrival_jitter_ns(
+                previous_release_cycles, release_cycles, cycles_per_sec,
+                previous_release_slot, current_release_slot, EVG_RT_CYCLE_NS,
+                &jitter_ns);
+            if (jitter_status == EVG_SCHEDULE_OK) {
+                if (interval_samples < EVG_RT_MAX_CYCLES) {
+                    g_interarrival_jitter_ns[interval_samples] = jitter_ns;
+                    ++interval_samples;
+                } else {
+                    fprintf(stderr, "Inter-arrival sample buffer exhausted.\n");
+                    runtime_error = 1;
+                    break;
+                }
+            } else {
+                ++invalid_interarrival_observations;
+            }
+        }
+        /* Rebase after an invalid pair. The rejected interval is not included;
+         * the next observation is compared with this latest counter/slot pair. */
+        previous_release_cycles = release_cycles;
+        previous_release_slot = current_release_slot;
+        have_previous_release = 1;
+
+        /* A full-period-late wake is a deadline miss in both modes.
+         * Strict mode stops. Diagnostic mode executes at most this one batch,
+         * then skips any subsequent absolute release slots already in the past.
+         */
+        if (g_release_late_ns[release_samples - 1u] >= EVG_RT_CYCLE_NS) {
+            release_deadline_misses++;
+            if (run_mode == EVG_MODE_STRICT) {
+                missed_cycles = g_release_late_ns[release_samples - 1u] / EVG_RT_CYCLE_NS;
+#ifdef EVG_FI
+                fi_row->strict_stop=1;
+#endif
+                fprintf(stderr,
+                        "Release was %.3f ms late (>= one full cycle); stopping without catch-up.\n",
+                        (double)g_release_late_ns[release_samples - 1u] / 1.0e6);
+                break;
+            }
+        }
+
+        batch_start_cycles = read_cycle_counter();
+        if (!get_thread_cpu_time_ns(&cpu_start_ns)) {
+            fprintf(stderr, "CLOCK_THREAD_CPUTIME_ID start observation is unavailable or invalid.\n");
+            runtime_error = 1;
+            break;
+        }
+        if (clock_gettime(CLOCK_MONOTONIC, &now_ts) != 0) {
+            perror("clock_gettime batch start");
+            runtime_error = 1;
+            break;
+        }
+        if (!timespec_to_ns(&now_ts, &batch_start_monotonic_ns)) {
+            fprintf(stderr, "CLOCK_MONOTONIC batch-start timestamp is invalid or out of range.\n");
+            runtime_error = 1;
+            break;
+        }
+
+        /* Single authoritative torque approval before any plant substep.
+         * NULL advisory is the explicit no-JEV baseline. No blocking or I/O.
+         * Late wake forces zero request for the batch; missed slots are not
+         * simulated and never grant additional slew allowance.
+         */
+#ifdef EVG_FI
+        fi_row->start=batch_start_monotonic_ns;
+        fi_inputs(cycles,&plant,&input,&guardian_snapshot,&guardian);
+        if(fi_work_delay(cycles)){fi_row->delay=2;fi_row->injected=1;fi_delay();}
+        fi_row->decision=fi_now();
+        g_guardian_last_flags = evg_guardian_step(&guardian,&guardian_snapshot,
+            fi_row->rf,fi_row->rr,fi_row->soc,fi_row->temp,
+            fi_row->a.present?&fi_row->a:NULL,&guardian_result);
+        fi_row->called=1; fi_row->g=guardian_result;
+        advice_receipt=fi_row->a.receipt_monotonic_ns;
+#else
+        evg_allocation_demo((unsigned)cycles,allocation_mode,&demand,&preference);
+        status=evg_allocate_guarded(&plant,&guardian,&guardian_snapshot,demand,input.road_friction_coefficient,input.road_grade_rad,&preference,&allocation,&guardian_result);
+        if(status!=EVG_ALLOC_OK){fprintf(stderr,"Allocation rejected at batch %zu status=%d\n",cycles,status);runtime_error=1;goto runtime_done;}
+        g_guardian_last_flags=guardian_result.flags;
+        if(allocation.flags&EVG_ALLOC_FALLBACK)++alloc_fallback;
+        if(allocation.flags&EVG_ALLOC_BAD_PREF)++alloc_bad_pref;
+#endif
+        /* Guardian step updates ordering state but candidate torque is not yet dispatched. */
+        guardian.previous_front_nm=prior_f; guardian.previous_rear_nm=prior_r;
+#ifdef EVG_FI
+        fi_row->history_f=prior_f;fi_row->history_r=prior_r;
+#endif
+        last_check=guardian_snapshot.wake_monotonic_ns;
+        ++g_guardian_batches;
+        if (g_guardian_last_flags & EVG_GUARD_LATE_WAKE) ++g_guardian_late_inhibits;
+        if (g_guardian_last_flags & EVG_GUARD_NO_ADVICE) ++g_guardian_advice_fallbacks;
+        if (g_guardian_last_flags & (EVG_GUARD_BAD_BASE|EVG_GUARD_BAD_TIME|EVG_GUARD_PLANT_INHIBIT))
+            ++g_guardian_hard_inhibits;
+        if (g_guardian_last_flags & (EVG_GUARD_BAD_BASE|EVG_GUARD_BAD_TIME)) {
+            fprintf(stderr, "Guardian mandatory input invalid at slot %" PRIu64 "\n", current_release_slot);
+            runtime_error=1;
+            break;
+        }
+
+#ifdef EVG_FI
+        if(fi_dispatch_delay(cycles)){fi_row->delay=3;fi_row->injected=1;fi_delay();}
+#endif
+        for (substep = 0u; substep < EVG_SUBSTEPS_PER_CYCLE; ++substep) {
+            struct timespec dispatch_ts;
+            uint64_t dispatch_ns=0u;
+            int clock_ok;
+            evg_dispatch_result_t auth;
+#ifdef EVG_FI
+            fi_step_t *trace=fi_prepare_step(&plant,&input,substep);
+            if(!trace){runtime_error=1;goto runtime_done;}
+            if(fi_mid_delay(cycles,substep)){fi_row->delay=4;fi_row->injected=1;fi_delay();}
+            if(fi_mid_advice(cycles,substep)){fi_row->delay=5;fi_row->injected=1;fi_short_delay();}
+#endif
+            /* Check current-state feasibility before sampling dispatch time. Never
+             * increase a command between releases; reductions persist in batch. */
+            double checked_wheel=0, before_f=guardian_result.front_nm, before_r=guardian_result.rear_nm;
+            status=evg_allocation_finalize(&plant,demand,input.road_friction_coefficient,input.road_grade_rad,prior_f,prior_r,&guardian_result.front_nm,&guardian_result.rear_nm,&checked_wheel);
+            if(status!=EVG_ALLOC_OK){fprintf(stderr,"Final allocation rejected at batch %zu substep %u status=%d\n",cycles,substep,status);runtime_error=1;goto runtime_done;}
+            if(guardian_result.front_nm!=before_f||guardian_result.rear_nm!=before_r)++alloc_reduced;
+            clock_ok=clock_gettime(CLOCK_MONOTONIC,&dispatch_ts)==0 && timespec_to_ns(&dispatch_ts,&dispatch_ns);
+#ifdef EVG_FI
+            if(fi_is("dispatch_clock_fail") && cycles==FI_TRIGGER && substep==5u){clock_ok=0;dispatch_ns=0u;fi_row->injected=1;}
+#endif
+            auth=evg_dispatch_check(&guardian_result,&guardian_snapshot,advice_receipt,EVG_RT_CYCLE_NS,last_check,clock_ok,dispatch_ns,run_mode==EVG_MODE_STRICT);
+            if(auth.flags&EVG_AUTH_DEADLINE)++g_auth_deadline;
+            if(auth.flags&EVG_AUTH_ADVICE)++g_auth_advice;
+            if(auth.stop){
+                ++g_auth_stops;
+#ifdef EVG_FI
+                fi_row->gate_stop_ns=dispatch_ns;fi_row->gate_stop_flags=auth.flags;
+#endif
+                if(auth.flags&(EVG_AUTH_CLOCK|EVG_AUTH_INVALID)){
+                    fprintf(stderr,"Dispatch gate invalid clock or authorization; no plant call.\n");runtime_error=1;goto runtime_done;
+                }
+                /* Strict stop BEFORE the expired substep. Keep committed prefix,
+                 * count missed future release slots, do not count a partial batch. */
+                missed_cycles=(dispatch_ns-next_release_ns)/EVG_RT_CYCLE_NS;
+                if(batch_start_monotonic_ns-next_release_ns<EVG_RT_CYCLE_NS)++cycle_overruns;
+#ifdef EVG_FI
+                fi_row->strict_stop=3;fi_row->finish=dispatch_ns;
+#endif
+                fprintf(stderr,"Dispatch deadline expired; strict stop before plant call.\n");goto runtime_done;
+            }
+            last_check=dispatch_ns;
+            input.front_motor_torque_request_nm=auth.front_nm;
+            input.rear_motor_torque_request_nm=auth.rear_nm;
+            /* History tracks command actually invoked, not the candidate, nor
+             * the physically limited motor torque. Rejected plant step is terminal. */
+            guardian.previous_front_nm=input.front_motor_torque_request_nm;
+            guardian.previous_rear_nm=input.rear_motor_torque_request_nm;
+#ifdef EVG_FI
+            /* Independent observation after gate, immediately before actual call.
+             * If preempted in this gap, the oracle can expose (not hide) it. */
+            uint64_t observed_dispatch_ns=fi_now();
+#endif
+            status=evg_energy_step(&plant,&input,&output,&energy);
+#ifdef EVG_FI
+            fi_finish_step(trace,&plant,&input,&output,status,dispatch_ns,observed_dispatch_ns,auth.flags);
+            fi_row->history_f=guardian.previous_front_nm;fi_row->history_r=guardian.previous_rear_nm;
+#endif
+            if (status != EVG_PLANT_OK) {
+                fprintf(stderr, "Plant step failed at cycle %zu substep %u: status=%d\n", cycles, substep, status);
+                runtime_error = 1;
+                goto runtime_done;
+            }
+            {double actual=(output.diagnostic[EVG_D_FX_FRONT]+output.diagnostic[EVG_D_FX_REAR])*plant.parameter[P_RW];
+             double error=fabs(demand-actual),excess=fmax(0,fabs(actual)-fabs(demand));
+             if(error>1e-8)++alloc_shortfall;
+             max_shortfall=fmax(max_shortfall,error);max_authority_excess=fmax(max_authority_excess,excess);
+             if(excess>1e-8||(demand>0&&actual< -1e-8)||(demand<0&&actual>1e-8)){fprintf(stderr,"Committed authority discrepancy\n");runtime_error=1;goto runtime_done;}}
+
+        }
+
+        {
+            const int cpu_end_valid = get_thread_cpu_time_ns(&cpu_end_ns);
+            if (!cpu_end_valid) {
+                fprintf(stderr, "CLOCK_THREAD_CPUTIME_ID end observation is unavailable or invalid.\n");
+            }
+            batch_end_cycles = read_cycle_counter();
+            if (cpu_end_valid && batch_end_cycles > batch_start_cycles &&
+                cpu_end_ns >= cpu_start_ns &&
+                evg_counter_delta_to_ns(batch_end_cycles - batch_start_cycles,
+                                        cycles_per_sec, &batch_elapsed_ns) == EVG_SCHEDULE_OK) {
+                batch_cpu_ns = cpu_end_ns - cpu_start_ns;
+                g_batch_elapsed_ns[batch_timing_samples] = batch_elapsed_ns;
+                g_batch_cpu_ns[batch_timing_samples] = batch_cpu_ns;
+                g_batch_non_cpu_ns[batch_timing_samples] = (batch_elapsed_ns > batch_cpu_ns)
+                    ? batch_elapsed_ns - batch_cpu_ns : 0u;
+                ++batch_timing_samples;
+            } else {
+                /* The plant batch has completed even when a timing read fails.
+                 * Count the batch below; exclude only its invalid timing sample. */
+                ++invalid_batch_timing_observations;
+            }
+        }
+        ++cycles;
+        ++scheduled_slots;
+#ifdef EVG_FI
+        fi_row->completed=1;
+#endif
+
+        /* Preserve the absolute schedule. If this batch reaches/passes a future
+         * release, strict mode stops; diagnostic mode counts and skips every
+         * stale slot, then waits for the next future absolute release. It never
+         * runs back-to-back catch-up batches. */
+        {
+            uint64_t advanced_deadline_ns;
+            if (!evg_advance_release_deadline(next_release_ns, 1u, EVG_RT_CYCLE_NS,
+                                              &advanced_deadline_ns)) {
+                fprintf(stderr, "Absolute release deadline overflow after completed batch.\n");
+                runtime_error = 1;
+                break;
+            }
+            next_release_ns = advanced_deadline_ns;
+        }
+        if (clock_gettime(CLOCK_MONOTONIC, &now_ts) != 0) {
+            perror("clock_gettime batch finish");
+            runtime_error = 1;
+            break;
+        }
+        {
+            uint64_t now_ns;
+            if (!timespec_to_ns(&now_ts, &now_ns)) {
+                fprintf(stderr, "CLOCK_MONOTONIC batch-finish timestamp is invalid or out of range.\n");
+                runtime_error = 1;
+                break;
+            }
+#ifdef EVG_FI
+            fi_row->finish=now_ns;
+#endif
+            if (now_ns >= next_release_ns) {
+                uint64_t slots_to_skip = evg_count_stale_release_slots(
+                    now_ns, next_release_ns, EVG_RT_CYCLE_NS);
+                /* Count a batch execution overrun only when the batch actually
+                 * started before its next release deadline. If diagnostic mode
+                 * began this batch after that deadline due to a late wake, record
+                 * the release miss and skipped slot instead of blaming computation. */
+                if (batch_start_monotonic_ns < next_release_ns) {
+                    cycle_overruns++;
+                }
+                if (run_mode == EVG_MODE_STRICT) {
+                    missed_cycles = slots_to_skip;
+#ifdef EVG_FI
+                    fi_row->strict_stop=2;
+#endif
+                    fprintf(stderr, "10 ms cycle deadline reached; stopping without catch-up (%" PRIu64 " release slot(s) missed).\n", missed_cycles);
+                    break;
+                }
+                {
+                    const size_t remaining_slots = (size_t)requested_cycles - scheduled_slots;
+                    const uint64_t accounted_skip = (slots_to_skip > (uint64_t)remaining_slots)
+                        ? (uint64_t)remaining_slots : slots_to_skip;
+                    missed_cycles += accounted_skip;
+#ifdef EVG_FI
+                    fi_row->skipped_after=missed_cycles;
+#endif
+                    scheduled_slots += (size_t)accounted_skip;
+                }
+                {
+                    uint64_t advanced_deadline_ns;
+                    if (!evg_advance_release_deadline(next_release_ns, slots_to_skip,
+                                                      EVG_RT_CYCLE_NS,
+                                                      &advanced_deadline_ns)) {
+                        fprintf(stderr, "Absolute release deadline overflow while skipping stale slots.\n");
+                        runtime_error = 1;
+                        break;
+                    }
+                    next_release_ns = advanced_deadline_ns;
+                }
+            }
+        }
+    }
+
+runtime_done:
+    /* In diagnostic mode, make the observation window a fixed wall-clock
+     * duration even when the final scheduled slots were skipped. */
+    if (run_mode == EVG_MODE_DIAGNOSTIC &&
+        scheduled_slots >= (size_t)requested_cycles && !g_stop_requested) {
+        (void)wait_until_monotonic(diagnostic_end_ns);
+    }
+    if (clock_gettime(CLOCK_MONOTONIC, &now_ts) != 0) {
+        perror("clock_gettime end");
+        return EXIT_FAILURE;
+    }
+    if (!timespec_to_ns(&now_ts, &wall_end_ns) || wall_end_ns < wall_start_ns) {
+        fprintf(stderr, "CLOCK_MONOTONIC end timestamp is invalid, non-monotonic or out of range.\n");
+        return EXIT_FAILURE;
+    }
+    print_statistics(cycles, batch_timing_samples, scheduled_slots, release_samples,
+                     interval_samples, duration_sec, run_mode, wall_start_ns, wall_end_ns,
+                     missed_cycles, release_deadline_misses, cycle_overruns,
+                     invalid_interarrival_observations, invalid_batch_timing_observations,
+                     cycles_per_sec, &plant);
+
+#ifdef EVG_FI
+    if(!fi_export(runtime_error,g_stop_requested,cycles,scheduled_slots,missed_cycles,release_deadline_misses,cycle_overruns,plant.tick_index,(unsigned)requested_cycles,(int)run_mode)) {fprintf(stderr,"FI export failed\n");return EXIT_FAILURE;}
+#endif
+    printf("Allocation summary: mode=%d fallback_batches=%" PRIu64 " invalid_preference_batches=%" PRIu64 " shortfall_steps=%" PRIu64 " reduced_substeps=%" PRIu64 " max_shortfall_nm=%.12g max_authority_excess_nm=%.12g\n",allocation_mode,alloc_fallback,alloc_bad_pref,alloc_shortfall,alloc_reduced,max_shortfall,max_authority_excess);
+    printf("Energy steps=%" PRIu64 " net_Wh=%.12g discharge_Wh=%.12g recovered_Wh=%.12g terminal_Wh=%.12g motor_loss_Wh=%.12g gear_loss_Wh=%.12g battery_loss_Wh=%.12g wheel_Wh=%.12g aux_Wh=%.12g\n",energy.steps,energy.chemical_j/3600,energy.discharge_j/3600,energy.recovered_j/3600,energy.terminal_j/3600,energy.motor_loss_j/3600,energy.gear_loss_j/3600,energy.battery_loss_j/3600,energy.wheel_j/3600,energy.aux_j/3600);
+    if (runtime_error) {
+        return EXIT_FAILURE;
+    }
+    if (g_stop_requested) {
+        printf("Stopped by signal after %zu cycles.\n", cycles);
+        return EXIT_SUCCESS;
+    }
+    if (run_mode == EVG_MODE_DIAGNOSTIC) {
+        if (scheduled_slots == (size_t)requested_cycles) {
+            printf("DIAGNOSTIC WINDOW COMPLETED: %zu batches executed, %" PRIu64
+                   " release slots skipped; no catch-up bursts.\n", cycles, missed_cycles);
+            if (missed_cycles != 0u || release_deadline_misses != 0u || cycle_overruns != 0u ||
+                invalid_interarrival_observations != 0u || invalid_batch_timing_observations != 0u ||
+                g_guardian_snapshot_failures != 0u) {
+                printf("TIMING ACCEPTANCE NOT PASSED: release misses, overruns or invalid timing samples detected.\n");
+                return 2;
+            }
+            printf("TIMING ACCEPTANCE PASSED: no release misses, overruns or invalid timing samples observed.\n");
+            return EXIT_SUCCESS;
+        }
+    }
+    if (cycles != (size_t)requested_cycles || scheduled_slots != (size_t)requested_cycles ||
+        missed_cycles != 0u || release_deadline_misses != 0u || cycle_overruns != 0u ||
+        invalid_interarrival_observations != 0u || invalid_batch_timing_observations != 0u) {
+        fprintf(stderr, "RUNTIME BENCHMARK NOT PASSED: completed %zu batches and accounted for %zu / %" PRIu64 " release slots.\n",
+                cycles, scheduled_slots, requested_cycles);
+        return 2;
+    }
+    printf("RUNTIME BENCHMARK COMPLETED: all requested cycles executed without overrun.\n");
+    return EXIT_SUCCESS;
+}

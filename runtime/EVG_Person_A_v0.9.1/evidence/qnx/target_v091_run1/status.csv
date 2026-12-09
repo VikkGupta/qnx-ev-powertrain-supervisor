@@ -1,0 +1,13 @@
+case,exit
+test_energy_v090,0
+test_reference_vectors,0
+test_guardian,0
+test_guardian_time,0
+test_dispatch,0
+test_schedule_math,0
+test_allocation,0
+allocation_compare,0
+strict_fixed,0
+strict_optimized,0
+strict_transition,0
+diagnostic_transition,0

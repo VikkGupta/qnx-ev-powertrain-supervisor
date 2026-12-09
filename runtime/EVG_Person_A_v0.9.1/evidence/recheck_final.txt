@@ -1,0 +1,15 @@
+build_host.txt 0
+test_energy_v090.txt 0
+test_reference_vectors.txt 0
+test_guardian.txt 0
+test_guardian_time.txt 0
+test_dispatch.txt 0
+test_schedule_math.txt 0
+test_allocation.txt 0
+verify_numeric.json 0
+verify_allocation_oracle.json 0
+verify_mutations.json 0
+verify_allocation_mutations.json 0
+allocation_compare.txt 0
+trace_check.json 0
+Functional host gates passed. Scheduled runtime timing and QNX target acceptance are separate.

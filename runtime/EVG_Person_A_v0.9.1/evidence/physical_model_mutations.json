@@ -1,0 +1,32 @@
+[
+  {
+    "mutant": "missing_fixed_loss",
+    "killed": true,
+    "expected_failure": "motor mixed terms",
+    "exit": 1
+  },
+  {
+    "mutant": "resistance_sign",
+    "killed": true,
+    "expected_failure": "battery cold",
+    "exit": 1
+  },
+  {
+    "mutant": "skip_right_segment",
+    "killed": true,
+    "expected_failure": "quadratic propulsion",
+    "exit": 1
+  },
+  {
+    "mutant": "allow_bad_power",
+    "killed": true,
+    "expected_failure": "battery reject above limit",
+    "exit": 1
+  },
+  {
+    "mutant": "skip_energy_commit",
+    "killed": true,
+    "expected_failure": "1000 committed steps",
+    "exit": 1
+  }
+]
