@@ -1,0 +1,2 @@
+pthread_setschedparam: Invalid argument (22); requested policy not applied
+runtime_exit=1
